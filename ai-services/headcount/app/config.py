@@ -40,7 +40,7 @@ class Settings:
     child_conf: float
     calib_a: float
     calib_b: float
-    sample_every_sec: float
+    skip_frames: int
     window_samples: int
     window_percentile: float
     media_root: Path
@@ -65,7 +65,7 @@ def load_settings() -> Settings:
         child_conf=_env_float("CHILD_CONF", cfg["child_conf"]),
         calib_a=float(cfg["calib_a"]),
         calib_b=float(cfg["calib_b"]),
-        sample_every_sec=_env_float("SAMPLE_EVERY_SEC", cfg.get("sample_every_sec", 1.0)),
+        skip_frames=int(os.getenv("SKIP_FRAMES", "10")),   # process 1 frame, then skip this many
         window_samples=int(os.getenv("WINDOW_SAMPLES", cfg.get("window_samples", 10))),
         window_percentile=_env_float("WINDOW_PERCENTILE", cfg.get("window_percentile", 50)),
         media_root=media_root,

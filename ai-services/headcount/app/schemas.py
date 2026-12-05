@@ -5,8 +5,8 @@ from pydantic import BaseModel, Field
 class VideoRequest(BaseModel):
     video_path: str = Field(..., description="Path of the video, relative to the shared media folder "
                                              "(e.g. 'uploads/demo.mp4').")
-    sample_every_sec: float | None = Field(None, gt=0, le=60,
-                                           description="Seconds between analysed frames (default 1.0).")
+    skip_frames: int | None = Field(None, ge=0, le=1000,
+                                    description="Frames skipped after each analysed frame (default 10).")
     max_seconds: float | None = Field(None, gt=0, description="Only analyse the first N seconds.")
     save_annotated: bool = Field(False, description="Also write a video with the child boxes drawn.")
 
@@ -31,6 +31,7 @@ class VideoInfo(BaseModel):
     frame_count: int
     duration_sec: float
     frames_analysed: int
+    skip_frames: int
 
 
 class ModelInfo(BaseModel):

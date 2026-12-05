@@ -9,7 +9,13 @@ import numpy as np
 
 
 def calibrate(raw_count: float, a: float, b: float) -> int:
-    """Correct the model's systematic count error; never negative."""
+    """Correct the model's systematic count error; never negative.
+
+    No detections means no children: the correction was fitted on rooms with ~8.5 children,
+    and applied to 0 it would report round(b) = 1 child in an empty room.
+    """
+    if raw_count <= 0:
+        return 0
     return max(0, int(round(a * raw_count + b)))
 
 

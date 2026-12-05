@@ -1,4 +1,4 @@
-"""Reads a video, analyses about one frame per second, and builds the count timeline."""
+"""Reads a video, analyses one frame then skips `skip_frames` frames, and builds the count timeline."""
 from pathlib import Path
 
 import cv2
@@ -30,7 +30,7 @@ def draw(frame: np.ndarray, det: FrameDetections, children: int, t: float) -> np
     return vis
 
 
-def process_video(model: HeadcountModel, s: Settings, video: Path, sample_every_sec: float,
+def process_video(model: HeadcountModel, s: Settings, video: Path, skip_frames: int,
                   max_seconds: float | None, annotated_out: Path | None) -> dict:
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened():
@@ -38,7 +38,7 @@ def process_video(model: HeadcountModel, s: Settings, video: Path, sample_every_
 
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
     frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    step = max(1, round(fps * sample_every_sec))
+    step = skip_frames + 1                         # e.g. skip 10 -> frames 0, 11, 22, ...
     counter = SmoothedCounter(s.window_samples, s.window_percentile, s.calib_a, s.calib_b)
 
     timeline, writer, idx = [], None, 0
@@ -63,7 +63,7 @@ def process_video(model: HeadcountModel, s: Settings, video: Path, sample_every_
                 if writer is None:
                     annotated_out.parent.mkdir(parents=True, exist_ok=True)
                     writer = cv2.VideoWriter(str(annotated_out), cv2.VideoWriter_fourcc(*"mp4v"),
-                                             max(1, round(1 / sample_every_sec)),
+                                             max(1.0, fps / step),
                                              (vis.shape[1], vis.shape[0]))
                 writer.write(vis)
             idx += 1
@@ -79,7 +79,7 @@ def process_video(model: HeadcountModel, s: Settings, video: Path, sample_every_
     return {
         "video": {"fps": round(fps, 3), "frame_count": frame_count,
                   "duration_sec": round(frame_count / fps, 2) if frame_count else timeline[-1]["time_sec"],
-                  "frames_analysed": len(timeline)},
+                  "frames_analysed": len(timeline), "skip_frames": skip_frames},
         "summary": {"children_median": int(round(float(np.median(reported)))),
                     "children_min": int(reported.min()), "children_max": int(reported.max()),
                     "children_final": int(reported[-1])},

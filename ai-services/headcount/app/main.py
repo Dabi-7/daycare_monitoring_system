@@ -91,13 +91,13 @@ async def _save_upload(s: Settings, upload: UploadFile, allowed: set[str], folde
     return dest
 
 
-def _run_video(s: Settings, model: HeadcountModel, video: Path, sample_every_sec: float | None,
+def _run_video(s: Settings, model: HeadcountModel, video: Path, skip_frames: int | None,
                max_seconds: float | None, save_annotated: bool) -> VideoResult:
     annotated = (s.results_dir / f"{video.stem}_{uuid.uuid4().hex[:8]}_annotated.mp4"
                  if save_annotated else None)
     started = time.perf_counter()
     try:
-        out = process_video(model, s, video, sample_every_sec or s.sample_every_sec,
+        out = process_video(model, s, video, s.skip_frames if skip_frames is None else skip_frames,
                             max_seconds, annotated)
     except VideoReadError as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -126,20 +126,20 @@ def count_video(req: VideoRequest) -> VideoResult:
     """Count children in a video that is already in the shared media folder (used by the backend)."""
     s, model = _ready()
     video = _resolve_media_path(s, req.video_path)
-    return _run_video(s, model, video, req.sample_every_sec, req.max_seconds, req.save_annotated)
+    return _run_video(s, model, video, req.skip_frames, req.max_seconds, req.save_annotated)
 
 
 @app.post("/v1/headcount/video/upload", response_model=VideoResult)
 async def count_uploaded_video(
     file: UploadFile = File(...),
-    sample_every_sec: float | None = Form(None, gt=0, le=60),
+    skip_frames: int | None = Form(None, ge=0, le=1000),
     max_seconds: float | None = Form(None, gt=0),
     save_annotated: bool = Form(False),
 ) -> VideoResult:
     """Upload a video and count children in it (handy for testing from /docs)."""
     s, model = _ready()
     video = await _save_upload(s, file, VIDEO_EXT, "headcount")
-    return await run_in_threadpool(_run_video, s, model, video, sample_every_sec,
+    return await run_in_threadpool(_run_video, s, model, video, skip_frames,
                                    max_seconds, save_annotated)
 
 
