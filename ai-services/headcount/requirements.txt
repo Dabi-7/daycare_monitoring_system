@@ -1,0 +1,9 @@
+# Install CPU-only PyTorch first (much smaller than the CUDA build):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+fastapi==0.115.*
+uvicorn[standard]==0.32.*
+python-multipart==0.0.*
+pydantic==2.*
+ultralytics==8.4.226
+opencv-python-headless==4.*
+numpy
