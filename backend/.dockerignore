@@ -1,0 +1,40 @@
+# Keep the image small and free of secrets and data
+.git
+.gitignore
+.dockerignore
+Dockerfile
+**/__pycache__
+**/*.py[cod]
+.venv
+venv
+.pytest_cache
+.mypy_cache
+.ruff_cache
+tests
+*.md
+
+# Secrets
+.env
+.env.*
+
+# Weights and media are mounted as volumes, never baked into the image
+models
+media
+samples
+runs
+*.pt
+*.pth
+*.onnx
+*.h5
+*.keras
+*.tflite
+*.zip
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.log

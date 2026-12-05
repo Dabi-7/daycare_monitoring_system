@@ -1,0 +1,35 @@
+# Weights in weights/ ARE copied into the image (self-contained container).
+# Everything else that isn't needed at runtime stays out.
+.git
+.gitignore
+.dockerignore
+Dockerfile
+**/__pycache__
+**/*.py[cod]
+.venv
+venv
+.pytest_cache
+.mypy_cache
+.ruff_cache
+tests
+*.md
+weights/.gitkeep
+
+# Secrets
+.env
+.env.*
+
+# Media and training leftovers
+media
+samples
+runs
+*.zip
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.log

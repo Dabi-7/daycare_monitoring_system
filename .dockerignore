@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+**/node_modules
+**/__pycache__
+**/.venv
+media
+samples
+runs
+docs
+tests
+*.zip
+*.pt
+*.mp4
+*.wav
+*.log
