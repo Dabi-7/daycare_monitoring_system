@@ -44,7 +44,7 @@ def cry_alert(job: Job, result: CryResult, cfg: AlertSettings) -> Alert | None:
         alert_type=AlertType.CRY,
         title="Crying detected",
         message=f"{result.event_count} crying episode(s), {result.cry_seconds:g} s in total, "
-                f"confidence {result.max_probability:.0%} (audio: {job.media.original_name}).",
+                f"confidence {result.max_probability:.1%} (audio: {job.media.original_name}).",
     )
 
 
