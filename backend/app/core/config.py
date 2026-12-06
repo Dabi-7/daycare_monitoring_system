@@ -27,6 +27,9 @@ class Settings:
     cry_url: str
     ai_timeout_sec: float
     max_upload_mb: int
+    ntfy_url: str
+    ntfy_topic: str
+    ntfy_token: str
 
 
 def load_settings() -> Settings:
@@ -39,6 +42,9 @@ def load_settings() -> Settings:
         cry_url=os.getenv("CRY_URL", "http://localhost:8002").rstrip("/"),
         ai_timeout_sec=float(os.getenv("AI_TIMEOUT_SEC", "1800")),
         max_upload_mb=int(os.getenv("MAX_UPLOAD_MB", "500")),
+        ntfy_url=os.getenv("NTFY_URL", "https://ntfy.sh").rstrip("/"),
+        ntfy_topic=os.getenv("NTFY_TOPIC", "").strip("/"),
+        ntfy_token=os.getenv("NTFY_TOKEN", ""),
     )
 
 

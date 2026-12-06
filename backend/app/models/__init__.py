@@ -1,5 +1,8 @@
+from app.models.alert import Alert, AlertSettings, AlertStatus, AlertType
 from app.models.detection import CryResult, HeadcountResult
 from app.models.job import Job, JobStatus, JobType
 from app.models.media import MediaFile
+from app.models.notification import Notification, NotificationStatus
 
-__all__ = ["CryResult", "HeadcountResult", "Job", "JobStatus", "JobType", "MediaFile"]
+__all__ = ["Alert", "AlertSettings", "AlertStatus", "AlertType", "CryResult", "HeadcountResult",
+           "Job", "JobStatus", "JobType", "MediaFile", "Notification", "NotificationStatus"]

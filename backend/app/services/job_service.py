@@ -7,8 +7,10 @@ from app.database.base import utcnow
 from app.database.connection import SessionLocal
 from app.models import CryResult, HeadcountResult, Job, JobStatus, JobType, MediaFile
 from app.services.ai_client import AIServiceError
+from app.services.alert_service import create_alerts
 from app.services.cry_detection_client import detect_cry
 from app.services.headcount_client import count_children
+from app.services.notification_service import notify
 
 log = logging.getLogger("jobs")
 
@@ -64,6 +66,7 @@ def run_job(job_id: int) -> None:
         job.started_at = utcnow()
         db.commit()
 
+        result = None
         try:
             if job.job_type == JobType.HEADCOUNT:
                 result = build_headcount_result(job.id, count_children(job.media.stored_path))
@@ -79,6 +82,19 @@ def run_job(job_id: int) -> None:
         job.finished_at = utcnow()
         db.commit()
         log.info("Job %s (%s) finished with status %s", job.id, job.job_type, job.status)
+
+        if result is not None:
+            raise_alerts(db, job, result)
+
+
+def raise_alerts(db: Session, job: Job, result: HeadcountResult | CryResult) -> None:
+    try:
+        for alert in create_alerts(db, job, result):
+            notify(db, alert)
+            log.info("Alert %s (%s) raised for job %s", alert.id, alert.alert_type, job.id)
+    except Exception:
+        db.rollback()
+        log.exception("Could not raise alerts for job %s", job.id)
 
 
 def fail_interrupted_jobs() -> int:

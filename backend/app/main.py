@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.routes import cry_detection, headcount, health, jobs, media
+from app.api.routes import alerts, cry_detection, headcount, health, jobs, media
 from app.core.config import settings
 from app.services.job_service import fail_interrupted_jobs
 
@@ -22,5 +22,5 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="WatchNest Backend", version="1.0.0", lifespan=lifespan)
 
-for module in (health, media, jobs, headcount, cry_detection):
+for module in (health, media, jobs, headcount, cry_detection, alerts):
     app.include_router(module.router)
