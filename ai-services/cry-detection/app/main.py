@@ -116,4 +116,8 @@ def detect_cry(req: AudioRequest) -> AudioResult:
 async def detect_cry_upload(file: UploadFile = File(...)) -> AudioResult:
     settings, model = ready()
     path = await save_upload(settings, file)
-    return await run_in_threadpool(run, settings, model, path)
+    try:
+        return await run_in_threadpool(run, settings, model, path)
+    except HTTPException:
+        path.unlink(missing_ok=True)
+        raise

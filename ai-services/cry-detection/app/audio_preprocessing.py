@@ -8,7 +8,18 @@ class AudioReadError(Exception):
     pass
 
 
+def has_audio_stream(path: Path) -> bool:
+    command = [
+        "ffprobe", "-v", "error", "-select_streams", "a",
+        "-show_entries", "stream=index", "-of", "csv=p=0", str(path),
+    ]
+    result = subprocess.run(command, capture_output=True, text=True)
+    return result.returncode == 0 and bool(result.stdout.strip())
+
+
 def load_audio(path: Path, sample_rate: int) -> np.ndarray:
+    if not has_audio_stream(path):
+        raise AudioReadError(f"{path.name} has no audio track or is not a valid media file")
     command = [
         "ffmpeg", "-nostdin", "-v", "error", "-i", str(path),
         "-vn", "-ac", "1", "-ar", str(sample_rate), "-f", "f32le", "pipe:1",
