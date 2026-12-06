@@ -1,0 +1,26 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api.routes import cry_detection, headcount, health, jobs, media
+from app.core.config import settings
+from app.services.job_service import fail_interrupted_jobs
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("backend")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    settings.media_root.mkdir(parents=True, exist_ok=True)
+    interrupted = fail_interrupted_jobs()
+    if interrupted:
+        log.warning("Marked %d unfinished jobs as failed", interrupted)
+    yield
+
+
+app = FastAPI(title="WatchNest Backend", version="1.0.0", lifespan=lifespan)
+
+for module in (health, media, jobs, headcount, cry_detection):
+    app.include_router(module.router)
