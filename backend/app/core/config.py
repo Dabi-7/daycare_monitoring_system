@@ -30,6 +30,7 @@ class Settings:
     ntfy_url: str
     ntfy_topic: str
     ntfy_token: str
+    public_base_url: str
 
 
 def load_settings() -> Settings:
@@ -45,6 +46,7 @@ def load_settings() -> Settings:
         ntfy_url=os.getenv("NTFY_URL", "https://ntfy.sh").rstrip("/"),
         ntfy_topic=os.getenv("NTFY_TOPIC", "").strip("/"),
         ntfy_token=os.getenv("NTFY_TOKEN", ""),
+        public_base_url=os.getenv("PUBLIC_BASE_URL", "").rstrip("/"),
     )
 
 
