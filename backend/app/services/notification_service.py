@@ -19,13 +19,20 @@ def acknowledge_actions(alert: Alert) -> tuple[dict, ...]:
     return (ntfy.http_action("Acknowledge", url, {"acknowledged_by": "Caregiver (phone)"}),)
 
 
+def title_for(alert: Alert) -> str:
+    if alert.reminder_count:
+        return f"WatchNest reminder {alert.reminder_count}: {alert.title}"
+    return f"WatchNest: {alert.title}"
+
+
 def notify(db: Session, alert: Alert) -> Notification:
     if not ntfy.is_configured():
         status, error = NotificationStatus.SKIPPED, "NTFY_TOPIC is not set"
     else:
         try:
-            ntfy.send(f"WatchNest: {alert.title}", alert.message, PRIORITY[alert.alert_type],
-                      TAGS[alert.alert_type], acknowledge_actions(alert))
+            priority = "urgent" if alert.reminder_count else PRIORITY[alert.alert_type]
+            ntfy.send(title_for(alert), alert.message, priority, TAGS[alert.alert_type],
+                      acknowledge_actions(alert))
             status, error = NotificationStatus.SENT, None
         except ntfy.NtfyError as exc:
             status, error = NotificationStatus.FAILED, str(exc)[:1000]

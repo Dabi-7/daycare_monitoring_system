@@ -28,6 +28,7 @@ class Alert(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     acknowledged_by: Mapped[str | None] = mapped_column(String(100))
+    reminder_count: Mapped[int] = mapped_column(Integer, default=0)
 
     notifications: Mapped[list["Notification"]] = relationship(back_populates="alert",
                                                                order_by="Notification.id")
@@ -40,5 +41,8 @@ class AlertSettings(Base):
     expected_children: Mapped[int | None] = mapped_column(Integer)
     headcount_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
     cry_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
+    cooldown_minutes: Mapped[int] = mapped_column(Integer, default=5)
+    reminder_minutes: Mapped[int] = mapped_column(Integer, default=5)
+    max_reminders: Mapped[int] = mapped_column(Integer, default=3)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow,
                                                  onupdate=utcnow)
