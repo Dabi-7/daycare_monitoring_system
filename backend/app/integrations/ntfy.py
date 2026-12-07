@@ -1,12 +1,13 @@
+import json
 import time
 
 import httpx
 
 from app.core.config import settings
 
-
 ATTEMPTS = 3
 RETRY_DELAY_SEC = 2
+PRIORITY = {"min": 1, "low": 2, "default": 3, "high": 4, "urgent": 5}
 
 
 class NtfyError(Exception):
@@ -17,16 +18,32 @@ def is_configured() -> bool:
     return bool(settings.ntfy_topic)
 
 
-def send(title: str, message: str, priority: str = "default", tags: tuple[str, ...] = ()) -> None:
-    headers = {"Title": title, "Priority": priority}
-    if tags:
-        headers["Tags"] = ",".join(tags)
-    if settings.ntfy_token:
-        headers["Authorization"] = f"Bearer {settings.ntfy_token}"
-    url = f"{settings.ntfy_url}/{settings.ntfy_topic}"
+def http_action(label: str, url: str, body: dict) -> dict:
+    return {
+        "action": "http",
+        "label": label,
+        "url": url,
+        "method": "POST",
+        "headers": {"Content-Type": "application/json"},
+        "body": json.dumps(body),
+        "clear": True,
+    }
+
+
+def send(title: str, message: str, priority: str = "default", tags: tuple[str, ...] = (),
+         actions: tuple[dict, ...] = ()) -> None:
+    payload = {
+        "topic": settings.ntfy_topic,
+        "title": title,
+        "message": message,
+        "priority": PRIORITY[priority],
+        "tags": list(tags),
+        "actions": list(actions),
+    }
+    headers = {"Authorization": f"Bearer {settings.ntfy_token}"} if settings.ntfy_token else {}
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            response = httpx.post(url, content=message.encode(), headers=headers, timeout=10)
+            response = httpx.post(settings.ntfy_url, json=payload, headers=headers, timeout=10)
         except httpx.HTTPError as exc:
             if attempt == ATTEMPTS:
                 raise NtfyError(f"Could not reach ntfy at {settings.ntfy_url} "
