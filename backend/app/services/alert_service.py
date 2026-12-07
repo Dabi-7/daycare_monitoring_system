@@ -1,14 +1,21 @@
+import logging
+from datetime import timedelta
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Alert, AlertSettings, AlertType, CryResult, HeadcountResult, Job
+from app.database.base import utcnow
+from app.models import Alert, AlertSettings, AlertStatus, AlertType, CryResult, HeadcountResult, Job
 from app.schemas.alert import AlertSettingsUpdate
+
+log = logging.getLogger("alerts")
 
 
 def get_settings(db: Session) -> AlertSettings:
     row = db.get(AlertSettings, 1)
     if row is None:
-        row = AlertSettings(id=1, headcount_alerts=True, cry_alerts=True)
+        row = AlertSettings(id=1, headcount_alerts=True, cry_alerts=True, cooldown_minutes=5,
+                            reminder_minutes=5, max_reminders=3)
         db.add(row)
         db.commit()
     return row
@@ -19,6 +26,9 @@ def update_settings(db: Session, data: AlertSettingsUpdate) -> AlertSettings:
     row.expected_children = data.expected_children
     row.headcount_alerts = data.headcount_alerts
     row.cry_alerts = data.cry_alerts
+    row.cooldown_minutes = data.cooldown_minutes
+    row.reminder_minutes = data.reminder_minutes
+    row.max_reminders = data.max_reminders
     db.commit()
     return row
 
@@ -48,6 +58,17 @@ def cry_alert(job: Job, result: CryResult, cfg: AlertSettings) -> Alert | None:
     )
 
 
+def in_cooldown(db: Session, alert_type: str, minutes: int) -> bool:
+    if minutes <= 0:
+        return False
+    since = utcnow() - timedelta(minutes=minutes)
+    query = (select(Alert.id)
+             .where(Alert.alert_type == alert_type, Alert.status == AlertStatus.OPEN,
+                    Alert.created_at >= since)
+             .limit(1))
+    return db.scalar(query) is not None
+
+
 def create_alerts(db: Session, job: Job, result: HeadcountResult | CryResult) -> list[Alert]:
     cfg = get_settings(db)
     if isinstance(result, HeadcountResult):
@@ -55,6 +76,10 @@ def create_alerts(db: Session, job: Job, result: HeadcountResult | CryResult) ->
     else:
         alert = cry_alert(job, result, cfg)
     if alert is None:
+        return []
+    if in_cooldown(db, alert.alert_type, cfg.cooldown_minutes):
+        log.info("Skipped %s alert for job %s: an open one is inside the %s min cooldown",
+                 alert.alert_type, job.id, cfg.cooldown_minutes)
         return []
     db.add(alert)
     db.commit()
