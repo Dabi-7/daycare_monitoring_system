@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import acknowledger_name, get_current_user, require_admin
 from app.database.connection import get_db
 from app.integrations.ntfy import NtfyError
-from app.models import Alert, AlertSettings
+from app.models import Alert, AlertSettings, User
 from app.schemas.alert import AlertOut, AlertSettingsOut, AlertSettingsUpdate
 from app.services.acknowledgement_service import acknowledge
 from app.services.alert_service import get_settings, list_alerts, update_settings
@@ -33,10 +33,11 @@ def write_settings(data: AlertSettingsUpdate, db: Session = Depends(get_db)) -> 
     return update_settings(db, data)
 
 
-@router.post("/test-notification", dependencies=logged_in)
-def test_notification() -> dict:
+@router.post("/test-notification")
+def test_notification(user: User = Depends(get_current_user),
+                      db: Session = Depends(get_db)) -> dict:
     try:
-        send_test()
+        send_test(db, user)
     except NtfyError as exc:
         raise HTTPException(502, str(exc)) from exc
     return {"sent": True}
