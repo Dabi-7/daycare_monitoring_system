@@ -30,10 +30,11 @@ def http_action(label: str, url: str, body: dict, headers: dict | None = None) -
     }
 
 
-def send(title: str, message: str, priority: str = "default", tags: tuple[str, ...] = (),
-         actions: tuple[dict, ...] = (), sequence_id: str | None = None) -> None:
+def send(topic: str, title: str, message: str, priority: str = "default",
+         tags: tuple[str, ...] = (), actions: tuple[dict, ...] = (),
+         sequence_id: str | None = None) -> None:
     payload = {
-        "topic": settings.ntfy_topic,
+        "topic": topic,
         "title": title,
         "message": message,
         "priority": PRIORITY[priority],
