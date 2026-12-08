@@ -125,5 +125,6 @@ export const api = {
   subscription: () => request('/api/notifications/subscription'),
   users: () => request('/api/users'),
   createUser: (data) => request('/api/users', json('POST', data)),
-  updateUser: (id, data) => request(`/api/users/${id}`, json('PATCH', data))
+  updateUser: (id, data) => request(`/api/users/${id}`, json('PATCH', data)),
+  resetTopic: (id) => request(`/api/users/${id}/reset-topic`, { method: 'POST' })
 }
