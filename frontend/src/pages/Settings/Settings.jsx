@@ -8,6 +8,8 @@ const empty = {
   expected_children: '',
   headcount_alerts: true,
   cry_alerts: true,
+  expected_persons: '',
+  person_alerts: true,
   cooldown_minutes: 0,
   reminder_minutes: 0,
   max_reminders: 0
@@ -18,6 +20,8 @@ function toForm(s) {
     expected_children: s.expected_children ?? '',
     headcount_alerts: Boolean(s.headcount_alerts),
     cry_alerts: Boolean(s.cry_alerts),
+    expected_persons: s.expected_persons ?? '',
+    person_alerts: Boolean(s.person_alerts),
     cooldown_minutes: s.cooldown_minutes ?? 0,
     reminder_minutes: s.reminder_minutes ?? 0,
     max_reminders: s.max_reminders ?? 0
@@ -29,6 +33,8 @@ function toPayload(f) {
     expected_children: f.expected_children === '' ? null : Number(f.expected_children),
     headcount_alerts: f.headcount_alerts,
     cry_alerts: f.cry_alerts,
+    expected_persons: f.expected_persons === '' ? null : Number(f.expected_persons),
+    person_alerts: f.person_alerts,
     cooldown_minutes: Number(f.cooldown_minutes) || 0,
     reminder_minutes: Number(f.reminder_minutes) || 0,
     max_reminders: Number(f.max_reminders) || 0
@@ -135,6 +141,26 @@ export default function Settings() {
               checked={form.headcount_alerts}
               onChange={set('headcount_alerts')}
               help="Raise an alert when the count is below the expected number."
+            />
+          </fieldset>
+          <fieldset className="fieldset" disabled={loading || saving || !isAdmin}>
+            <legend className="legend">Person count</legend>
+            <NumberField
+              id="expected-persons"
+              label="Expected persons"
+              min={0}
+              max={500}
+              placeholder="Not set"
+              value={form.expected_persons}
+              onChange={set('expected_persons')}
+              help="An alert is raised when fewer persons (children and adults) are counted. Leave this empty or turn person alerts off to only view the count."
+            />
+            <CheckField
+              id="person-alerts"
+              label="Person count alerts"
+              checked={form.person_alerts}
+              onChange={set('person_alerts')}
+              help="Raise an alert when the person count is below the expected number."
             />
           </fieldset>
           <fieldset className="fieldset" disabled={loading || saving || !isAdmin}>

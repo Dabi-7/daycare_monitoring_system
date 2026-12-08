@@ -11,7 +11,8 @@ const tones = {
   degraded: 'orange',
   down: 'red',
   headcount: 'blue',
-  cry: 'purple'
+  cry: 'purple',
+  person: 'orange'
 }
 
 export default function StatusBadge({ status, tone, children }) {

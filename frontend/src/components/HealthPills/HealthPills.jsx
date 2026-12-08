@@ -1,6 +1,7 @@
 const names = {
   database: 'Database',
   headcount: 'Headcount service',
+  person_count: 'Person count',
   cry_detection: 'Cry detection service'
 }
 

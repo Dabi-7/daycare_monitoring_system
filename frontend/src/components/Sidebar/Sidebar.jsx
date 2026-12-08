@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 const links = [
   { to: '/', label: 'Dashboard', glyph: '◧' },
   { to: '/headcount', label: 'Headcount', glyph: '☺' },
+  { to: '/persons', label: 'Person count', glyph: '◎' },
   { to: '/cry', label: 'Cry detection', glyph: '♪' },
   { to: '/alerts', label: 'Alerts', glyph: '!' },
   { to: '/phone-alerts', label: 'Phone alerts', glyph: '☏' },

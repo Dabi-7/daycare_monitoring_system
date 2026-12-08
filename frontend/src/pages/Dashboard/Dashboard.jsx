@@ -12,17 +12,19 @@ async function loadDashboard() {
     api.health(),
     api.latestHeadcount(),
     api.latestCry(),
+    api.latestPerson(),
     api.settings(),
     api.alerts({ status: 'open', limit: 20 }),
     api.jobs({ limit: 8 })
   ]
-  const [health, headcount, cry, settings, alerts, jobs] = await Promise.allSettled(calls)
+  const [health, headcount, cry, person, settings, alerts, jobs] = await Promise.allSettled(calls)
   const value = (r) => (r.status === 'fulfilled' ? r.value : null)
   return {
     health: value(health),
     healthError: health.status === 'rejected' ? health.reason.message : null,
     headcount: value(headcount),
     cry: value(cry),
+    person: value(person),
     settings: value(settings),
     alerts: value(alerts) || [],
     jobs: value(jobs) || []
@@ -42,6 +44,24 @@ function LatestHeadcount({ result, expected }) {
         </>
       ) : (
         <p className="muted">No headcount results yet. <Link to="/headcount">Upload a video</Link>.</p>
+      )}
+    </section>
+  )
+}
+
+function LatestPerson({ result }) {
+  return (
+    <section className="card" aria-labelledby="latest-person">
+      <h2 id="latest-person" className="card-title">Latest person count</h2>
+      {result ? (
+        <>
+          <div className="big-status">{result.persons_final} {result.persons_final === 1 ? 'person' : 'persons'}</div>
+          <p className="muted small">
+            Median {result.persons_median} · range {result.persons_min}–{result.persons_max} · {formatTime(result.created_at)}
+          </p>
+        </>
+      ) : (
+        <p className="muted">No person count results yet. <Link to="/persons">Upload a video</Link>.</p>
       )}
     </section>
   )
@@ -103,6 +123,7 @@ function QuickUpload() {
       <h2 id="quick-upload" className="card-title">Upload</h2>
       <div className="quick-actions">
         <Link to="/headcount" className="btn">Upload video for headcount</Link>
+        <Link to="/persons" className="btn">Upload video for person count</Link>
         <Link to="/cry" className="btn">Upload audio for cry detection</Link>
       </div>
     </section>
@@ -125,6 +146,7 @@ export default function Dashboard() {
         <>
           <div className="grid">
             <LatestHeadcount result={data.headcount} expected={expected} />
+            <LatestPerson result={data.person} />
             <LatestCry result={data.cry} />
           </div>
           <section className="section" aria-labelledby="open-alerts">

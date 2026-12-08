@@ -33,14 +33,14 @@ export default function AlertHistory() {
   return (
     <>
       <h1 className="page-title">Alerts</h1>
-      <p className="page-subtitle">Every alert raised by headcount and cry detection.</p>
+      <p className="page-subtitle">Every alert raised by headcount, person count and cry detection.</p>
       <div className="filters" role="group" aria-label="Filter alerts">
         <Select
           id="filter-type"
           label="Type"
           value={type}
           onChange={setType}
-          options={[['', 'All types'], ['headcount', 'Headcount'], ['cry', 'Cry']]}
+          options={[['', 'All types'], ['headcount', 'Headcount'], ['person', 'Person count'], ['cry', 'Cry']]}
         />
         <Select
           id="filter-status"
