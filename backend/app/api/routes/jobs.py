@@ -10,7 +10,7 @@ router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 
 @router.get("", response_model=list[JobOut])
-def get_jobs(job_type: str | None = Query(None, pattern="^(headcount|cry)$"),
+def get_jobs(job_type: str | None = Query(None, pattern="^(headcount|cry|person)$"),
              status: str | None = Query(None, pattern="^(queued|processing|done|failed)$"),
              limit: int = Query(50, ge=1, le=200),
              db: Session = Depends(get_db)) -> list[Job]:

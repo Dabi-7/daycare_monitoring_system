@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI
 
 from app.api.deps import get_current_user
 from app.api.routes import (alerts, auth, cry_detection, headcount, health, jobs, media,
-                            notifications, users)
+                            notifications, persons, users)
 from app.core.config import settings
 from app.services.job_service import fail_interrupted_jobs
 from app.services.reminder_service import reminder_loop
@@ -31,5 +31,5 @@ app = FastAPI(title="WatchNest Backend", version="1.0.0", lifespan=lifespan)
 for module in (health, auth, users, alerts):
     app.include_router(module.router)
 
-for module in (media, jobs, headcount, cry_detection, notifications):
+for module in (media, jobs, headcount, persons, cry_detection, notifications):
     app.include_router(module.router, dependencies=[Depends(get_current_user)])

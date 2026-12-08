@@ -24,6 +24,12 @@ async def upload_video(tasks: BackgroundTasks, file: UploadFile = File(...),
     return await upload_and_queue(file, "video", JobType.HEADCOUNT, db, tasks)
 
 
+@router.post("/person-video", response_model=JobOut, status_code=202)
+async def upload_person_video(tasks: BackgroundTasks, file: UploadFile = File(...),
+                              db: Session = Depends(get_db)) -> JobOut:
+    return await upload_and_queue(file, "video", JobType.PERSON, db, tasks)
+
+
 @router.post("/audio", response_model=JobOut, status_code=202)
 async def upload_audio(tasks: BackgroundTasks, file: UploadFile = File(...),
                        db: Session = Depends(get_db)) -> JobOut:
