@@ -97,6 +97,18 @@ function RecentJobs({ jobs }) {
   )
 }
 
+function QuickUpload() {
+  return (
+    <section className="card" aria-labelledby="quick-upload">
+      <h2 id="quick-upload" className="card-title">Upload</h2>
+      <div className="quick-actions">
+        <Link to="/headcount" className="btn">Upload video for headcount</Link>
+        <Link to="/cry" className="btn">Upload audio for cry detection</Link>
+      </div>
+    </section>
+  )
+}
+
 export default function Dashboard() {
   const { data, loading, refresh } = usePolling(loadDashboard, 5000)
   const expected = data?.settings?.expected_children ?? null
@@ -106,6 +118,7 @@ export default function Dashboard() {
       <h1 className="page-title">Dashboard</h1>
       <p className="page-subtitle">Live overview of the room. Refreshes every 5 seconds.</p>
       <HealthPills health={data?.health} error={data?.healthError} />
+      <QuickUpload />
       {loading && !data ? (
         <p className="muted" role="status">Loading…</p>
       ) : (

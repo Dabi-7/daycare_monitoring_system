@@ -1,14 +1,19 @@
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext.jsx'
 
 const links = [
   { to: '/', label: 'Dashboard', glyph: '◧' },
   { to: '/headcount', label: 'Headcount', glyph: '☺' },
   { to: '/cry', label: 'Cry detection', glyph: '♪' },
   { to: '/alerts', label: 'Alerts', glyph: '!' },
-  { to: '/settings', label: 'Settings', glyph: '⚙' }
+  { to: '/phone-alerts', label: 'Phone alerts', glyph: '☏' },
+  { to: '/settings', label: 'Settings', glyph: '⚙' },
+  { to: '/users', label: 'Caregivers', glyph: '♟', admin: true }
 ]
 
 export default function Sidebar() {
+  const { user, isAdmin, logout } = useAuth()
+
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -16,7 +21,7 @@ export default function Sidebar() {
         <span className="brand-name">WatchNest</span>
       </div>
       <nav className="nav" aria-label="Main">
-        {links.map((link) => (
+        {links.filter((link) => !link.admin || isAdmin).map((link) => (
           <NavLink
             key={link.to}
             to={link.to}
@@ -28,6 +33,15 @@ export default function Sidebar() {
           </NavLink>
         ))}
       </nav>
+      {user && (
+        <div className="sidebar-user">
+          <div className="sidebar-user-info">
+            <span className="sidebar-user-name">{user.full_name}</span>
+            <span className="muted small">{user.role === 'admin' ? 'Admin' : 'Caregiver'}</span>
+          </div>
+          <button className="btn btn-small" type="button" onClick={logout}>Log out</button>
+        </div>
+      )}
     </aside>
   )
 }

@@ -1,21 +1,17 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { api } from '../../services/api.js'
 import { formatTime } from '../../utils/format.js'
 import StatusBadge from '../StatusBadge/StatusBadge.jsx'
 
-function AcknowledgeForm({ alertId, onDone, onCancel }) {
-  const inputId = useId()
-  const [name, setName] = useState('Caregiver')
+function AcknowledgeButton({ alertId, onDone }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function acknowledge() {
     setBusy(true)
     setError(null)
     try {
-      const updated = await api.acknowledge(alertId, name.trim() || 'Caregiver')
-      onDone(updated)
+      onDone(await api.acknowledge(alertId))
     } catch (err) {
       if (err.status === 409 || err.status === 404) {
         onDone(null, err.status === 409 ? 'This alert was already acknowledged.' : 'This alert no longer exists.')
@@ -27,35 +23,23 @@ function AcknowledgeForm({ alertId, onDone, onCancel }) {
   }
 
   return (
-    <form className="ack-form" onSubmit={handleSubmit}>
-      <label className="field-label" htmlFor={inputId}>Acknowledged by</label>
-      <div className="ack-row">
-        <input
-          id={inputId}
-          className="input"
-          value={name}
-          maxLength={100}
-          autoFocus
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? 'Saving…' : 'Confirm'}
-        </button>
-        <button className="btn" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+    <>
+      <button className="btn" type="button" onClick={acknowledge} disabled={busy}>
+        {busy ? 'Saving…' : 'Acknowledge'}
+      </button>
+      <div aria-live="polite">
+        {error && <p className="message message-error">{error}</p>}
       </div>
-      {error && <p className="message message-error" role="alert">{error}</p>}
-    </form>
+    </>
   )
 }
 
 export default function AlertCard({ alert, onChange, compact = false }) {
-  const [acking, setAcking] = useState(false)
   const [notice, setNotice] = useState(null)
   const isOpen = alert.status === 'open'
   const notifications = alert.notifications || []
 
   function handleDone(updated, message) {
-    setAcking(false)
     setNotice(message || null)
     onChange?.(updated)
   }
@@ -94,14 +78,7 @@ export default function AlertCard({ alert, onChange, compact = false }) {
         </ul>
       )}
       {notice && <p className="message message-info" role="status">{notice}</p>}
-      {isOpen && !acking && (
-        <button className="btn" type="button" onClick={() => setAcking(true)}>
-          Acknowledge
-        </button>
-      )}
-      {isOpen && acking && (
-        <AcknowledgeForm alertId={alert.id} onDone={handleDone} onCancel={() => setAcking(false)} />
-      )}
+      {isOpen && <AcknowledgeButton alertId={alert.id} onDone={handleDone} />}
     </article>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../services/api.js'
 import { formatTime } from '../../utils/format.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import TestNotification from '../../components/TestNotification/TestNotification.jsx'
 
 const empty = {
   expected_children: '',
@@ -67,40 +69,8 @@ function CheckField({ id, label, help, checked, onChange }) {
   )
 }
 
-function TestNotification() {
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState(null)
-
-  async function send() {
-    setBusy(true)
-    setMessage(null)
-    try {
-      await api.testNotification()
-      setMessage({ ok: true, text: 'Test notification sent.' })
-    } catch (err) {
-      setMessage({ ok: false, text: err.message })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <section className="card" aria-labelledby="test-title">
-      <h2 id="test-title" className="card-title">Notifications</h2>
-      <p className="help">Send a test message to check that phone notifications arrive.</p>
-      <button className="btn" type="button" onClick={send} disabled={busy}>
-        {busy ? 'Sending…' : 'Send test notification'}
-      </button>
-      <div aria-live="polite">
-        {message && (
-          <p className={message.ok ? 'message message-success' : 'message message-error'}>{message.text}</p>
-        )}
-      </div>
-    </section>
-  )
-}
-
 export default function Settings() {
+  const { isAdmin } = useAuth()
   const [form, setForm] = useState(empty)
   const [updatedAt, setUpdatedAt] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -124,6 +94,7 @@ export default function Settings() {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (!isAdmin) return
     setSaving(true)
     setMessage(null)
     try {
@@ -145,7 +116,8 @@ export default function Settings() {
       <div className="stack">
         <form className="card settings" onSubmit={handleSubmit} aria-busy={loading}>
           <h2 className="card-title">Alert settings</h2>
-          <fieldset className="fieldset" disabled={loading || saving}>
+          {!isAdmin && <p className="message message-info">Only an admin can change these.</p>}
+          <fieldset className="fieldset" disabled={loading || saving || !isAdmin}>
             <legend className="legend">Headcount</legend>
             <NumberField
               id="expected"
@@ -165,7 +137,7 @@ export default function Settings() {
               help="Raise an alert when the count is below the expected number."
             />
           </fieldset>
-          <fieldset className="fieldset" disabled={loading || saving}>
+          <fieldset className="fieldset" disabled={loading || saving || !isAdmin}>
             <legend className="legend">Cry detection</legend>
             <CheckField
               id="cry-alerts"
@@ -175,7 +147,7 @@ export default function Settings() {
               help="Raise an alert when crying is detected in an uploaded recording."
             />
           </fieldset>
-          <fieldset className="fieldset" disabled={loading || saving}>
+          <fieldset className="fieldset" disabled={loading || saving || !isAdmin}>
             <legend className="legend">Repeats and reminders</legend>
             <NumberField
               id="cooldown"
@@ -206,9 +178,11 @@ export default function Settings() {
             />
           </fieldset>
           <div className="form-actions">
-            <button className="btn btn-primary" type="submit" disabled={loading || saving}>
-              {saving ? 'Saving…' : 'Save settings'}
-            </button>
+            {isAdmin && (
+              <button className="btn btn-primary" type="submit" disabled={loading || saving}>
+                {saving ? 'Saving…' : 'Save settings'}
+              </button>
+            )}
             {updatedAt && <span className="muted small">Last updated {formatTime(updatedAt)}</span>}
           </div>
           <div aria-live="polite">

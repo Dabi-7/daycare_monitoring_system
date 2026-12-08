@@ -3,6 +3,7 @@ import logging
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.security import create_token
 from app.database.connection import SessionLocal
 from app.integrations import ntfy
 from app.models import Alert, AlertType, Notification, NotificationStatus
@@ -21,7 +22,8 @@ def acknowledge_actions(alert: Alert) -> tuple[dict, ...]:
     if not settings.public_base_url:
         return ()
     url = f"{settings.public_base_url}/api/alerts/{alert.id}/acknowledge"
-    return (ntfy.http_action("Acknowledge", url, {"acknowledged_by": "Caregiver (phone)"}),)
+    token = create_token(f"alert:{alert.id}", "ack", settings.ack_link_hours * 60)
+    return (ntfy.http_action("Acknowledge", url, {}, {"Authorization": f"Bearer {token}"}),)
 
 
 def title_for(alert: Alert) -> str:
