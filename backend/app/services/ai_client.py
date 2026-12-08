@@ -21,9 +21,9 @@ def post_json(url: str, payload: dict) -> dict:
     return response.json()
 
 
-def is_healthy(base_url: str) -> bool:
+def is_healthy(base_url: str, flag: str = "model_loaded") -> bool:
     try:
         response = httpx.get(f"{base_url}/health", timeout=3)
-        return response.status_code == 200 and response.json().get("model_loaded", False)
+        return response.status_code == 200 and response.json().get(flag, False)
     except (httpx.HTTPError, ValueError):
         return False

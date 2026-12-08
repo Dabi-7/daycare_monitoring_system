@@ -5,12 +5,13 @@ from sqlalchemy.orm import Session
 
 from app.database.base import utcnow
 from app.database.connection import SessionLocal
-from app.models import CryResult, HeadcountResult, Job, JobStatus, JobType, MediaFile
+from app.models import CryResult, HeadcountResult, Job, JobStatus, JobType, MediaFile, PersonResult
 from app.services.ai_client import AIServiceError
 from app.services.alert_service import create_alerts
 from app.services.cry_detection_client import detect_cry
 from app.services.headcount_client import count_children
 from app.services.notification_service import notify
+from app.services.person_client import count_persons
 
 log = logging.getLogger("jobs")
 
@@ -34,6 +35,22 @@ def build_headcount_result(job_id: int, data: dict) -> HeadcountResult:
         children_min=summary["children_min"],
         children_max=summary["children_max"],
         children_final=summary["children_final"],
+        duration_sec=video["duration_sec"],
+        frames_analysed=video["frames_analysed"],
+        processing_sec=data["processing_sec"],
+        annotated_video_path=data.get("annotated_video_path"),
+        timeline=data["timeline"],
+    )
+
+
+def build_person_result(job_id: int, data: dict) -> PersonResult:
+    summary, video = data["summary"], data["video"]
+    return PersonResult(
+        job_id=job_id,
+        persons_median=summary["persons_median"],
+        persons_min=summary["persons_min"],
+        persons_max=summary["persons_max"],
+        persons_final=summary["persons_final"],
         duration_sec=video["duration_sec"],
         frames_analysed=video["frames_analysed"],
         processing_sec=data["processing_sec"],
@@ -70,6 +87,8 @@ def run_job(job_id: int) -> None:
         try:
             if job.job_type == JobType.HEADCOUNT:
                 result = build_headcount_result(job.id, count_children(job.media.stored_path))
+            elif job.job_type == JobType.PERSON:
+                result = build_person_result(job.id, count_persons(job.media.stored_path))
             else:
                 result = build_cry_result(job.id, detect_cry(job.media.stored_path))
             db.add(result)
@@ -87,7 +106,7 @@ def run_job(job_id: int) -> None:
             raise_alerts(db, job, result)
 
 
-def raise_alerts(db: Session, job: Job, result: HeadcountResult | CryResult) -> None:
+def raise_alerts(db: Session, job: Job, result: HeadcountResult | CryResult | PersonResult) -> None:
     try:
         for alert in create_alerts(db, job, result):
             notify(db, alert)
