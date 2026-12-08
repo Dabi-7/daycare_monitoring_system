@@ -11,8 +11,9 @@ from app.services.user_service import active_users, topic_for
 
 log = logging.getLogger("notifications")
 
-PRIORITY = {AlertType.HEADCOUNT: "urgent", AlertType.CRY: "high"}
-TAGS = {AlertType.HEADCOUNT: ("rotating_light",), AlertType.CRY: ("baby",)}
+PRIORITY = {AlertType.HEADCOUNT: "urgent", AlertType.PERSON: "urgent", AlertType.CRY: "high"}
+TAGS = {AlertType.HEADCOUNT: ("rotating_light",), AlertType.PERSON: ("busts_in_silhouette",),
+        AlertType.CRY: ("baby",)}
 
 
 def sequence_id(alert: Alert) -> str:
