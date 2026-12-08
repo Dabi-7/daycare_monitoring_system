@@ -52,7 +52,7 @@ function Subscription({ sub }) {
           <li>Use <strong>Send test notification</strong> below and check that it arrives.</li>
         </ol>
         <p className="message message-info">
-          The topic name is private to staff. Do not share it. The Acknowledge button in a notification only works when your phone can reach the WatchNest server.
+          This topic is yours alone, so acknowledgements from your phone are saved under your name. Do not share it. The Acknowledge button in a notification only works when your phone can reach the WatchNest server.
         </p>
       </section>
     </>
