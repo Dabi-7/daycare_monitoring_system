@@ -19,10 +19,37 @@ function detailText(detail) {
   return JSON.stringify(detail)
 }
 
+const SESSION_KEY = 'watchnest.session'
+let unauthorizedHandler = null
+
+export function loadSession() {
+  try {
+    const session = JSON.parse(localStorage.getItem(SESSION_KEY))
+    return session && session.token && session.user ? session : null
+  } catch {
+    return null
+  }
+}
+
+export function saveSession(session) {
+  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  else localStorage.removeItem(SESSION_KEY)
+}
+
+export function onUnauthorized(handler) {
+  unauthorizedHandler = handler
+}
+
+function withAuth(path, options) {
+  const session = loadSession()
+  if (!session || !path.startsWith('/api/')) return options
+  return { ...options, headers: { ...options.headers, Authorization: `Bearer ${session.token}` } }
+}
+
 async function request(path, options = {}) {
   let response
   try {
-    response = await fetch(path, options)
+    response = await fetch(path, withAuth(path, options))
   } catch {
     throw new ApiError('Cannot reach the server. Check that the backend is running.', 0)
   }
@@ -34,6 +61,10 @@ async function request(path, options = {}) {
     } catch {
       data = text
     }
+  }
+  if (response.status === 401 && path !== '/api/auth/login') {
+    saveSession(null)
+    unauthorizedHandler?.()
   }
   if (!response.ok) {
     const message = (data && detailText(data.detail)) || `Request failed (${response.status})`
@@ -85,8 +116,14 @@ export const api = {
   cryResults: (limit = 20) => request(`/api/cry/results${query({ limit })}`),
   latestCry: () => orNull(request('/api/cry/results/latest')),
   alerts: (params = {}) => request(`/api/alerts${query(params)}`),
-  acknowledge: (id, name) => request(`/api/alerts/${id}/acknowledge`, json('POST', { acknowledged_by: name })),
+  login: (username, password) => request('/api/auth/login', json('POST', { username, password })),
+  me: () => request('/api/auth/me'),
+  acknowledge: (id) => request(`/api/alerts/${id}/acknowledge`, { method: 'POST' }),
   settings: () => request('/api/alerts/settings'),
   saveSettings: (data) => request('/api/alerts/settings', json('PUT', data)),
-  testNotification: () => request('/api/alerts/test-notification', { method: 'POST' })
+  testNotification: () => request('/api/alerts/test-notification', { method: 'POST' }),
+  subscription: () => request('/api/notifications/subscription'),
+  users: () => request('/api/users'),
+  createUser: (data) => request('/api/users', json('POST', data)),
+  updateUser: (id, data) => request(`/api/users/${id}`, json('PATCH', data))
 }
