@@ -18,13 +18,13 @@ def is_configured() -> bool:
     return bool(settings.ntfy_topic)
 
 
-def http_action(label: str, url: str, body: dict) -> dict:
+def http_action(label: str, url: str, body: dict, headers: dict | None = None) -> dict:
     return {
         "action": "http",
         "label": label,
         "url": url,
         "method": "POST",
-        "headers": {"Content-Type": "application/json"},
+        "headers": {"Content-Type": "application/json", **(headers or {})},
         "body": json.dumps(body),
         "clear": True,
     }
