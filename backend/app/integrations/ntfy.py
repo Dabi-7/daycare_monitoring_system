@@ -31,7 +31,7 @@ def http_action(label: str, url: str, body: dict) -> dict:
 
 
 def send(title: str, message: str, priority: str = "default", tags: tuple[str, ...] = (),
-         actions: tuple[dict, ...] = ()) -> None:
+         actions: tuple[dict, ...] = (), sequence_id: str | None = None) -> None:
     payload = {
         "topic": settings.ntfy_topic,
         "title": title,
@@ -40,6 +40,8 @@ def send(title: str, message: str, priority: str = "default", tags: tuple[str, .
         "tags": list(tags),
         "actions": list(actions),
     }
+    if sequence_id:
+        payload["sequence_id"] = sequence_id
     headers = {"Authorization": f"Bearer {settings.ntfy_token}"} if settings.ntfy_token else {}
     for attempt in range(1, ATTEMPTS + 1):
         try:
