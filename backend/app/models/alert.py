@@ -9,6 +9,7 @@ from app.database.base import Base, utcnow
 class AlertType:
     CRY = "cry"
     HEADCOUNT = "headcount"
+    PERSON = "person"
 
 
 class AlertStatus:
@@ -41,6 +42,8 @@ class AlertSettings(Base):
     expected_children: Mapped[int | None] = mapped_column(Integer)
     headcount_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
     cry_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
+    expected_persons: Mapped[int | None] = mapped_column(Integer)
+    person_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
     cooldown_minutes: Mapped[int] = mapped_column(Integer, default=5)
     reminder_minutes: Mapped[int] = mapped_column(Integer, default=5)
     max_reminders: Mapped[int] = mapped_column(Integer, default=3)
