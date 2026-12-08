@@ -117,6 +117,7 @@ function UserRow({ user, isSelf, onUpdate }) {
               {user.role === 'admin' ? 'Make caregiver' : 'Make admin'}
             </button>
             <button className="btn btn-small" type="button" disabled={busy} onClick={() => setResetting(true)}>Reset password</button>
+            <button className="btn btn-small" type="button" disabled={busy} onClick={() => update({ resetTopic: true })}>Reset topic</button>
           </div>
         )}
       </td>
@@ -132,8 +133,11 @@ export default function Users() {
   async function handleUpdate(user, changes) {
     setMessage(null)
     try {
-      const updated = await api.updateUser(user.id, changes)
-      setMessage({ ok: true, text: changes.password ? `Password reset for ${updated.username}.` : `Updated ${updated.username}.` })
+      const updated = changes.resetTopic ? await api.resetTopic(user.id) : await api.updateUser(user.id, changes)
+      const text = changes.resetTopic
+        ? `New phone topic for ${updated.username}. They must subscribe to it again from Phone alerts.`
+        : changes.password ? `Password reset for ${updated.username}.` : `Updated ${updated.username}.`
+      setMessage({ ok: true, text })
       refresh()
       return true
     } catch (err) {
