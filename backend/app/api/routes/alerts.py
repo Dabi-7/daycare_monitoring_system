@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
@@ -7,7 +7,7 @@ from app.models import Alert, AlertSettings
 from app.schemas.alert import AcknowledgeRequest, AlertOut, AlertSettingsOut, AlertSettingsUpdate
 from app.services.acknowledgement_service import acknowledge
 from app.services.alert_service import get_settings, list_alerts, update_settings
-from app.services.notification_service import send_test
+from app.services.notification_service import send_acknowledged, send_test
 
 router = APIRouter(prefix="/api/alerts", tags=["alerts"])
 
@@ -48,6 +48,9 @@ def get_alert(alert_id: int, db: Session = Depends(get_db)) -> Alert:
 
 
 @router.post("/{alert_id}/acknowledge", response_model=AlertOut)
-def acknowledge_alert(alert_id: int, data: AcknowledgeRequest | None = None,
+def acknowledge_alert(alert_id: int, tasks: BackgroundTasks,
+                      data: AcknowledgeRequest | None = None,
                       db: Session = Depends(get_db)) -> Alert:
-    return acknowledge(db, alert_id, data.acknowledged_by if data else None)
+    alert = acknowledge(db, alert_id, data.acknowledged_by if data else None)
+    tasks.add_task(send_acknowledged, alert.id)
+    return alert
