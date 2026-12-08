@@ -15,7 +15,7 @@ logged_in = [Depends(get_current_user)]
 
 
 @router.get("", response_model=list[AlertOut], dependencies=logged_in)
-def get_alerts(alert_type: str | None = Query(None, pattern="^(headcount|cry)$"),
+def get_alerts(alert_type: str | None = Query(None, pattern="^(headcount|cry|person)$"),
                status: str | None = Query(None, pattern="^(open|acknowledged)$"),
                limit: int = Query(50, ge=1, le=200),
                db: Session = Depends(get_db)) -> list[Alert]:
