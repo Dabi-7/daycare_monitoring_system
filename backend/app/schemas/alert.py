@@ -36,6 +36,8 @@ class AlertSettingsOut(BaseModel):
     expected_children: int | None
     headcount_alerts: bool
     cry_alerts: bool
+    expected_persons: int | None
+    person_alerts: bool
     cooldown_minutes: int
     reminder_minutes: int
     max_reminders: int
@@ -46,6 +48,8 @@ class AlertSettingsUpdate(BaseModel):
     expected_children: int | None = Field(None, ge=0, le=500)
     headcount_alerts: bool = True
     cry_alerts: bool = True
+    expected_persons: int | None = Field(None, ge=0, le=500)
+    person_alerts: bool = True
     cooldown_minutes: int = Field(5, ge=0, le=1440)
     reminder_minutes: int = Field(5, ge=0, le=1440)
     max_reminders: int = Field(3, ge=0, le=20)
