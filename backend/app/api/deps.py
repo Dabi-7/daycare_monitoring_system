@@ -48,5 +48,8 @@ def acknowledger_name(alert_id: int, payload: dict = Depends(token_payload),
     if payload.get("scope") == "ack":
         if payload.get("sub") != f"alert:{alert_id}":
             raise HTTPException(403, "This link cannot acknowledge that alert")
-        return PHONE_ACKNOWLEDGER
+        user = db.get(User, payload["uid"]) if "uid" in payload else None
+        if user is not None and not user.is_active:
+            raise HTTPException(403, "This account is not active")
+        return f"{user.full_name} (phone)" if user else PHONE_ACKNOWLEDGER
     return user_from_payload(payload, db).full_name
