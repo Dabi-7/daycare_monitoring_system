@@ -20,4 +20,5 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(200))
     role: Mapped[str] = mapped_column(String(20), default=UserRole.CAREGIVER)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    ntfy_topic: Mapped[str | None] = mapped_column(String(100), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

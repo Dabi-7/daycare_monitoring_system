@@ -5,7 +5,7 @@ from app.api.deps import require_admin
 from app.database.connection import get_db
 from app.models import User
 from app.schemas.user import UserCreate, UserOut, UserUpdate
-from app.services.user_service import create_user, list_users, update_user
+from app.services.user_service import create_user, list_users, reset_topic, update_user
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
@@ -25,3 +25,9 @@ def add_user(data: UserCreate, db: Session = Depends(get_db),
 def edit_user(user_id: int, data: UserUpdate, db: Session = Depends(get_db),
               admin: User = Depends(require_admin)) -> User:
     return update_user(db, user_id, data, admin)
+
+
+@router.post("/{user_id}/reset-topic", response_model=UserOut)
+def new_user_topic(user_id: int, db: Session = Depends(get_db),
+                   _: User = Depends(require_admin)) -> User:
+    return reset_topic(db, user_id)

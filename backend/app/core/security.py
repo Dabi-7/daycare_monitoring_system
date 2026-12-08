@@ -17,9 +17,10 @@ def verify_password(password: str, password_hash: str) -> bool:
     return bcrypt.checkpw(password.encode()[:72], password_hash.encode())
 
 
-def create_token(subject: str, scope: str, minutes: int) -> str:
+def create_token(subject: str, scope: str, minutes: int, **claims: str | int) -> str:
     now = utcnow()
-    payload = {"sub": subject, "scope": scope, "iat": now, "exp": now + timedelta(minutes=minutes)}
+    payload = {"sub": subject, "scope": scope, "iat": now, "exp": now + timedelta(minutes=minutes),
+               **claims}
     return jwt.encode(payload, settings.jwt_secret, algorithm=ALGORITHM)
 
 

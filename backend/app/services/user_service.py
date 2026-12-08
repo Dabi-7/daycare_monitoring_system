@@ -1,7 +1,10 @@
+import secrets
+
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import hash_password, verify_password
 from app.models import User, UserRole
 from app.schemas.user import UserCreate, UserUpdate
@@ -44,6 +47,30 @@ def update_user(db: Session, user_id: int, data: UserUpdate, actor: User) -> Use
         user.is_active = data.is_active
     db.commit()
     return user
+
+
+def new_topic(user: User) -> str:
+    return f"{settings.ntfy_topic}-u{user.id}-{secrets.token_hex(6)}"
+
+
+def topic_for(db: Session, user: User) -> str:
+    if not user.ntfy_topic:
+        user.ntfy_topic = new_topic(user)
+        db.commit()
+    return user.ntfy_topic
+
+
+def reset_topic(db: Session, user_id: int) -> User:
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(404, f"User {user_id} not found")
+    user.ntfy_topic = new_topic(user)
+    db.commit()
+    return user
+
+
+def active_users(db: Session) -> list[User]:
+    return list(db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.id)))
 
 
 def list_users(db: Session) -> list[User]:
