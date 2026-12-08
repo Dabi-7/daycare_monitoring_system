@@ -5,7 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database.base import utcnow
-from app.models import Alert, AlertSettings, AlertStatus, AlertType, CryResult, HeadcountResult, Job
+from app.models import (Alert, AlertSettings, AlertStatus, AlertType, CryResult, HeadcountResult, Job,
+                        PersonResult)
 from app.schemas.alert import AlertSettingsUpdate
 
 log = logging.getLogger("alerts")
@@ -14,7 +15,8 @@ log = logging.getLogger("alerts")
 def get_settings(db: Session) -> AlertSettings:
     row = db.get(AlertSettings, 1)
     if row is None:
-        row = AlertSettings(id=1, headcount_alerts=True, cry_alerts=True, cooldown_minutes=5,
+        row = AlertSettings(id=1, headcount_alerts=True, cry_alerts=True, person_alerts=True,
+                            cooldown_minutes=5,
                             reminder_minutes=5, max_reminders=3)
         db.add(row)
         db.commit()
@@ -26,6 +28,8 @@ def update_settings(db: Session, data: AlertSettingsUpdate) -> AlertSettings:
     row.expected_children = data.expected_children
     row.headcount_alerts = data.headcount_alerts
     row.cry_alerts = data.cry_alerts
+    row.expected_persons = data.expected_persons
+    row.person_alerts = data.person_alerts
     row.cooldown_minutes = data.cooldown_minutes
     row.reminder_minutes = data.reminder_minutes
     row.max_reminders = data.max_reminders
@@ -42,6 +46,19 @@ def headcount_alert(job: Job, result: HeadcountResult, cfg: AlertSettings) -> Al
         alert_type=AlertType.HEADCOUNT,
         title="Headcount below expected",
         message=f"{seen} of {expected} children detected, {expected - seen} missing "
+                f"(video: {job.media.original_name}).",
+    )
+
+
+def person_alert(job: Job, result: PersonResult, cfg: AlertSettings) -> Alert | None:
+    expected, seen = cfg.expected_persons, result.persons_final
+    if not cfg.person_alerts or expected is None or seen >= expected:
+        return None
+    return Alert(
+        job_id=job.id,
+        alert_type=AlertType.PERSON,
+        title="Person count below expected",
+        message=f"{seen} of {expected} persons detected, {expected - seen} missing "
                 f"(video: {job.media.original_name}).",
     )
 
@@ -69,10 +86,13 @@ def in_cooldown(db: Session, alert_type: str, minutes: int) -> bool:
     return db.scalar(query) is not None
 
 
-def create_alerts(db: Session, job: Job, result: HeadcountResult | CryResult) -> list[Alert]:
+def create_alerts(db: Session, job: Job,
+                  result: HeadcountResult | CryResult | PersonResult) -> list[Alert]:
     cfg = get_settings(db)
     if isinstance(result, HeadcountResult):
         alert = headcount_alert(job, result, cfg)
+    elif isinstance(result, PersonResult):
+        alert = person_alert(job, result, cfg)
     else:
         alert = cry_alert(job, result, cfg)
     if alert is None:
