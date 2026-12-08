@@ -2,9 +2,11 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
-from app.api.routes import alerts, cry_detection, headcount, health, jobs, media
+from app.api.deps import get_current_user
+from app.api.routes import (alerts, auth, cry_detection, headcount, health, jobs, media,
+                            notifications, users)
 from app.core.config import settings
 from app.services.job_service import fail_interrupted_jobs
 from app.services.reminder_service import reminder_loop
@@ -26,5 +28,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="WatchNest Backend", version="1.0.0", lifespan=lifespan)
 
-for module in (health, media, jobs, headcount, cry_detection, alerts):
+for module in (health, auth, users, alerts):
     app.include_router(module.router)
+
+for module in (media, jobs, headcount, cry_detection, notifications):
+    app.include_router(module.router, dependencies=[Depends(get_current_user)])
