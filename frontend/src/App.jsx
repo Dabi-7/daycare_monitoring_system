@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar/Sidebar.jsx'
 import RequireAuth from './components/RequireAuth/RequireAuth.jsx'
 import Dashboard from './pages/Dashboard/Dashboard.jsx'
 import Headcount from './pages/Headcount/Headcount.jsx'
+import PersonCount from './pages/PersonCount/PersonCount.jsx'
 import CryDetection from './pages/CryDetection/CryDetection.jsx'
 import AlertHistory from './pages/AlertHistory/AlertHistory.jsx'
 import Settings from './pages/Settings/Settings.jsx'
@@ -30,6 +31,7 @@ function Shell() {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/headcount" element={<Headcount />} />
+              <Route path="/persons" element={<PersonCount />} />
               <Route path="/cry" element={<CryDetection />} />
               <Route path="/alerts" element={<AlertHistory />} />
               <Route path="/phone-alerts" element={<PhoneAlerts />} />
