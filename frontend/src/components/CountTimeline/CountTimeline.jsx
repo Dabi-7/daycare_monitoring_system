@@ -1,7 +1,7 @@
 import { formatClock } from '../../utils/format.js'
 
 function countOf(point) {
-  const value = point?.children ?? point?.count ?? point?.raw_detections
+  const value = point?.children ?? point?.persons ?? point?.count ?? point?.raw_detections
   const n = Number(value)
   return Number.isFinite(n) ? n : 0
 }
@@ -11,7 +11,7 @@ function timeOf(point, index) {
   return Number.isFinite(n) ? n : index
 }
 
-export default function CountTimeline({ timeline, expected }) {
+export default function CountTimeline({ timeline, expected, unit = 'children' }) {
   const points = Array.isArray(timeline) ? timeline : []
   if (points.length === 0) return <p className="muted">No timeline data.</p>
   const counts = points.map(countOf)
@@ -25,7 +25,7 @@ export default function CountTimeline({ timeline, expected }) {
       <div
         className="bars"
         role="img"
-        aria-label={`Child count over time, ${points.length} samples, from ${Math.min(...counts)} to ${Math.max(...counts)}`}
+        aria-label={`Count of ${unit} over time, ${points.length} samples, from ${Math.min(...counts)} to ${Math.max(...counts)}`}
       >
         {hasExpected && (
           <div className="threshold" style={{ bottom: `${(expected / top) * 100}%` }}>
@@ -40,14 +40,14 @@ export default function CountTimeline({ timeline, expected }) {
               key={i}
               className={low ? 'bar bar-low' : 'bar'}
               style={{ height: `${Math.max(2, (count / top) * 100)}%` }}
-              title={`${formatClock(timeOf(point, i))} · ${count} children`}
+              title={`${formatClock(timeOf(point, i))} · ${count} ${unit}`}
             />
           )
         })}
       </div>
       <figcaption className="chart-axis">
         <span>{formatClock(first)}</span>
-        <span>Children per sampled frame (max {top})</span>
+        <span>{unit[0].toUpperCase() + unit.slice(1)} per sampled frame (max {top})</span>
         <span>{formatClock(last)}</span>
       </figcaption>
     </figure>
