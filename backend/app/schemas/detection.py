@@ -34,3 +34,20 @@ class CryResultOut(BaseModel):
     events: list[dict]
     timeline: list[dict]
     created_at: datetime
+
+
+class PersonResultOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    job_id: int
+    persons_median: int
+    persons_min: int
+    persons_max: int
+    persons_final: int
+    duration_sec: float
+    frames_analysed: int
+    processing_sec: float
+    annotated_video_path: str | None
+    timeline: list[dict]
+    created_at: datetime

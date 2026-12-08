@@ -16,6 +16,7 @@ class JobStatus:
 class JobType:
     HEADCOUNT = "headcount"
     CRY = "cry"
+    PERSON = "person"
 
 
 class Job(Base):
@@ -33,3 +34,4 @@ class Job(Base):
     media: Mapped["MediaFile"] = relationship(back_populates="jobs")
     headcount_result: Mapped["HeadcountResult | None"] = relationship(back_populates="job")
     cry_result: Mapped["CryResult | None"] = relationship(back_populates="job")
+    person_result: Mapped["PersonResult | None"] = relationship(back_populates="job")

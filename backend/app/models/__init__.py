@@ -1,10 +1,10 @@
 from app.models.alert import Alert, AlertSettings, AlertStatus, AlertType
-from app.models.detection import CryResult, HeadcountResult
+from app.models.detection import CryResult, HeadcountResult, PersonResult
 from app.models.job import Job, JobStatus, JobType
 from app.models.media import MediaFile
 from app.models.notification import Notification, NotificationStatus
 from app.models.user import User, UserRole
 
 __all__ = ["Alert", "AlertSettings", "AlertStatus", "AlertType", "CryResult", "HeadcountResult",
-           "Job", "JobStatus", "JobType", "MediaFile", "Notification", "NotificationStatus",
+           "Job", "JobStatus", "JobType", "MediaFile", "Notification", "NotificationStatus", "PersonResult",
            "User", "UserRole"]

@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.schemas.detection import CryResultOut, HeadcountResultOut
+from app.schemas.detection import CryResultOut, HeadcountResultOut, PersonResultOut
 from app.schemas.media import MediaOut
 
 
@@ -22,3 +22,4 @@ class JobOut(BaseModel):
 class JobDetail(JobOut):
     headcount_result: HeadcountResultOut | None
     cry_result: CryResultOut | None
+    person_result: PersonResultOut | None
