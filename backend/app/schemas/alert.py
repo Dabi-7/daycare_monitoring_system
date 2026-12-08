@@ -29,10 +29,6 @@ class AlertOut(BaseModel):
     notifications: list[NotificationOut]
 
 
-class AcknowledgeRequest(BaseModel):
-    acknowledged_by: str | None = Field(None, max_length=100)
-
-
 class AlertSettingsOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
