@@ -16,13 +16,16 @@ class FrameDetections:
     scores: np.ndarray   # (n,) child confidence
 
 
+def pick_device(setting: str) -> int | str:
+    if setting == "auto":
+        return 0 if torch.cuda.is_available() else "cpu"
+    return int(setting) if setting.isdigit() else setting
+
+
 class HeadcountModel:
     def __init__(self, settings: Settings):
         self.s = settings
-        if settings.device == "auto":
-            self.device = 0 if torch.cuda.is_available() else "cpu"
-        else:
-            self.device = int(settings.device) if settings.device.isdigit() else settings.device
+        self.device = pick_device(settings.device)
         self.model = YOLO(str(settings.model_path))
         # One prediction at a time: the model object is not safe to share between threads.
         self._lock = threading.Lock()
@@ -47,3 +50,23 @@ class HeadcountModel:
             boxes[:, [0, 2]] *= w / size
             boxes[:, [1, 3]] *= h / size
         return FrameDetections(boxes=boxes, scores=scores)
+
+
+class PersonModel:
+    PERSON_CLASS_ID = 0
+
+    def __init__(self, settings: Settings):
+        self.s = settings
+        self.device = pick_device(settings.device)
+        settings.person_model_path.parent.mkdir(parents=True, exist_ok=True)
+        self.model = YOLO(str(settings.person_model_path))
+        self._lock = threading.Lock()
+        self.detect_persons(np.zeros((settings.person_imgsz, settings.person_imgsz, 3), dtype=np.uint8))
+
+    def detect_persons(self, frame_bgr: np.ndarray) -> FrameDetections:
+        with self._lock:
+            result = self.model.predict(frame_bgr, imgsz=self.s.person_imgsz, conf=self.s.person_conf,
+                                        classes=[self.PERSON_CLASS_ID], device=self.device,
+                                        verbose=False)[0]
+        return FrameDetections(boxes=result.boxes.xyxy.cpu().numpy(),
+                               scores=result.boxes.conf.cpu().numpy())

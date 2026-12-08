@@ -9,6 +9,7 @@ SERVICE_DIR = Path(__file__).resolve().parent.parent          # ai-services/head
 WEIGHTS_DIR = Path(os.getenv("WEIGHTS_DIR", SERVICE_DIR / "weights"))
 MODEL_FILE = "headcount_child_best.pt"
 CONFIG_FILE = "headcount_child_config.json"
+PERSON_MODEL_FILE = "yolo11s.pt"
 
 
 def _env_float(name: str, default: float) -> float:
@@ -47,6 +48,9 @@ class Settings:
     results_dir: Path
     device: str
     max_upload_mb: int
+    person_model_path: Path
+    person_conf: float
+    person_imgsz: int
 
 
 def load_settings() -> Settings:
@@ -72,4 +76,7 @@ def load_settings() -> Settings:
         results_dir=media_root / "results" / "headcount",
         device=os.getenv("DEVICE", "auto"),          # "auto", "cpu", or a GPU index like "0"
         max_upload_mb=int(os.getenv("MAX_UPLOAD_MB", "500")),
+        person_model_path=Path(os.getenv("PERSON_MODEL_PATH", WEIGHTS_DIR / PERSON_MODEL_FILE)),
+        person_conf=_env_float("PERSON_CONF", 0.35),
+        person_imgsz=int(os.getenv("PERSON_IMGSZ", "640")),
     )

@@ -17,8 +17,10 @@ from fastapi.concurrency import run_in_threadpool   # runs blocking inference of
 
 from .config import Settings, load_settings
 from .counting import calibrate
-from .model import HeadcountModel
-from .schemas import Box, Health, ImageResult, ModelInfo, VideoRequest, VideoResult
+from .model import HeadcountModel, PersonModel
+from .person_processor import process_person_video
+from .schemas import (Box, Health, ImageResult, ModelInfo, PersonImageResult, PersonModelInfo,
+                      PersonVideoResult, VideoRequest, VideoResult)
 from .video_processor import VideoReadError, process_video
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -39,6 +41,9 @@ async def lifespan(_: FastAPI):
     state["settings"] = settings
     state["model"] = HeadcountModel(settings)
     log.info("Model ready on device %s; media root %s", state["model"].device, settings.media_root)
+    log.info("Loading person model %s", settings.person_model_path)
+    state["person_model"] = PersonModel(settings)
+    log.info("Person model ready")
     yield
     state.clear()
 
@@ -51,6 +56,18 @@ def _ready() -> tuple[Settings, HeadcountModel]:
     if "model" not in state:
         raise HTTPException(503, "Model is not loaded yet")
     return state["settings"], state["model"]
+
+
+def _person_ready() -> tuple[Settings, PersonModel]:
+    if "person_model" not in state:
+        raise HTTPException(503, "Person model is not loaded yet")
+    return state["settings"], state["person_model"]
+
+
+def _person_model_info(s: Settings) -> PersonModelInfo:
+    return PersonModelInfo(name=s.person_model_path.name, person_conf=s.person_conf,
+                           imgsz=s.person_imgsz, window_samples=s.window_samples,
+                           window_percentile=s.window_percentile)
 
 
 def _model_info(s: Settings) -> ModelInfo:
@@ -112,11 +129,44 @@ def _run_video(s: Settings, model: HeadcountModel, video: Path, skip_frames: int
     )
 
 
+def _run_person_video(s: Settings, model: PersonModel, video: Path, skip_frames: int | None,
+                      max_seconds: float | None, save_annotated: bool) -> PersonVideoResult:
+    annotated = (s.results_dir / f"{video.stem}_{uuid.uuid4().hex[:8]}_persons.mp4"
+                 if save_annotated else None)
+    started = time.perf_counter()
+    try:
+        out = process_person_video(model, s, video,
+                                   s.skip_frames if skip_frames is None else skip_frames,
+                                   max_seconds, annotated)
+    except VideoReadError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    elapsed = round(time.perf_counter() - started, 2)
+    log.info("Person count %s: %d frames in %.1fs, median persons %d", video.name,
+             out["video"]["frames_analysed"], elapsed, out["summary"]["persons_median"])
+    return PersonVideoResult(
+        video={"path": str(video.relative_to(s.media_root)), **out["video"]},
+        summary=out["summary"], timeline=out["timeline"],
+        annotated_video_path=str(annotated.relative_to(s.media_root)) if annotated else None,
+        processing_sec=elapsed, model=_person_model_info(s),
+    )
+
+
+def _read_image(s: Settings, data: bytes) -> np.ndarray:
+    if len(data) > s.max_upload_mb * CHUNK:
+        raise HTTPException(413, f"File is larger than {s.max_upload_mb} MB")
+    frame = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if frame is None:
+        raise HTTPException(422, "Could not decode the image")
+    return frame
+
+
 # ---- endpoints ---------------------------------------------------------------
 @app.get("/health", response_model=Health)
 def health() -> Health:
     loaded = "model" in state
-    return Health(status="ok" if loaded else "loading", model_loaded=loaded,
+    person_loaded = "person_model" in state
+    return Health(status="ok" if loaded and person_loaded else "loading", model_loaded=loaded,
+                  person_model_loaded=person_loaded,
                   device=str(state["model"].device) if loaded else "n/a",
                   media_root=str(state["settings"].media_root) if loaded else "n/a")
 
@@ -160,3 +210,35 @@ async def count_image(file: UploadFile = File(...)) -> ImageResult:
              for b, c in zip(det.boxes, det.scores)]
     return ImageResult(raw_detections=len(boxes), children=calibrate(len(boxes), s.calib_a, s.calib_b),
                        boxes=boxes, model=_model_info(s))
+
+
+@app.post("/v1/persons/video", response_model=PersonVideoResult)
+def count_persons_video(req: VideoRequest) -> PersonVideoResult:
+    s, model = _person_ready()
+    video = _resolve_media_path(s, req.video_path)
+    return _run_person_video(s, model, video, req.skip_frames, req.max_seconds, req.save_annotated)
+
+
+@app.post("/v1/persons/video/upload", response_model=PersonVideoResult)
+async def count_persons_uploaded_video(
+    file: UploadFile = File(...),
+    skip_frames: int | None = Form(None, ge=0, le=1000),
+    max_seconds: float | None = Form(None, gt=0),
+    save_annotated: bool = Form(False),
+) -> PersonVideoResult:
+    s, model = _person_ready()
+    video = await _save_upload(s, file, VIDEO_EXT, "persons")
+    return await run_in_threadpool(_run_person_video, s, model, video, skip_frames,
+                                   max_seconds, save_annotated)
+
+
+@app.post("/v1/persons/image", response_model=PersonImageResult)
+async def count_persons_image(file: UploadFile = File(...)) -> PersonImageResult:
+    s, model = _person_ready()
+    if Path(file.filename or "").suffix.lower() not in IMAGE_EXT:
+        raise HTTPException(400, f"Unsupported image type; allowed: {sorted(IMAGE_EXT)}")
+    frame = _read_image(s, await file.read(s.max_upload_mb * CHUNK + 1))
+    det = await run_in_threadpool(model.detect_persons, frame)
+    boxes = [Box(x0=float(b[0]), y0=float(b[1]), x1=float(b[2]), y1=float(b[3]), confidence=float(c))
+             for b, c in zip(det.boxes, det.scores)]
+    return PersonImageResult(persons=len(boxes), boxes=boxes, model=_person_model_info(s))

@@ -67,8 +67,46 @@ class ImageResult(BaseModel):
     model: ModelInfo
 
 
+class PersonTimelinePoint(BaseModel):
+    time_sec: float
+    raw_detections: int
+    smoothed: float
+    persons: int
+
+
+class PersonSummary(BaseModel):
+    persons_median: int
+    persons_min: int
+    persons_max: int
+    persons_final: int
+
+
+class PersonModelInfo(BaseModel):
+    name: str
+    person_conf: float
+    imgsz: int
+    window_samples: int
+    window_percentile: float
+
+
+class PersonVideoResult(BaseModel):
+    video: VideoInfo
+    summary: PersonSummary
+    timeline: list[PersonTimelinePoint]
+    annotated_video_path: str | None = None
+    processing_sec: float
+    model: PersonModelInfo
+
+
+class PersonImageResult(BaseModel):
+    persons: int
+    boxes: list[Box]
+    model: PersonModelInfo
+
+
 class Health(BaseModel):
     status: str
     model_loaded: bool
+    person_model_loaded: bool
     device: str
     media_root: str
