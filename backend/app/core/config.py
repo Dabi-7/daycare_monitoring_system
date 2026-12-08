@@ -1,4 +1,6 @@
+import logging
 import os
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,6 +33,18 @@ class Settings:
     ntfy_topic: str
     ntfy_token: str
     public_base_url: str
+    jwt_secret: str
+    token_expire_minutes: int
+    ack_link_hours: int
+
+
+def jwt_secret() -> str:
+    value = os.getenv("JWT_SECRET", "")
+    if value:
+        return value
+    logging.getLogger("config").warning(
+        "JWT_SECRET is not set; using a temporary one, so logins end when the backend restarts")
+    return secrets.token_urlsafe(48)
 
 
 def load_settings() -> Settings:
@@ -47,6 +61,9 @@ def load_settings() -> Settings:
         ntfy_topic=os.getenv("NTFY_TOPIC", "").strip("/"),
         ntfy_token=os.getenv("NTFY_TOKEN", ""),
         public_base_url=os.getenv("PUBLIC_BASE_URL", "").rstrip("/"),
+        jwt_secret=jwt_secret(),
+        token_expire_minutes=int(os.getenv("TOKEN_EXPIRE_MINUTES", "720")),
+        ack_link_hours=int(os.getenv("ACK_LINK_HOURS", "48")),
     )
 
 
