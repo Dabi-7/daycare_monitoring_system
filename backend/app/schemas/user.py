@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Role = Literal["admin", "caregiver"]
+Role = Literal["super_admin", "admin", "caregiver"]
 
 
 class UserOut(BaseModel):
@@ -15,6 +15,7 @@ class UserOut(BaseModel):
     role: str
     is_active: bool
     created_at: datetime
+    permissions: list[str] = Field(default_factory=list)
 
 
 class LoginRequest(BaseModel):

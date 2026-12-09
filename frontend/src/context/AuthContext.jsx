@@ -19,15 +19,38 @@ export function AuthProvider({ children }) {
     return data.user
   }, [])
 
+  const refreshMe = useCallback(async () => {
+    const current = loadSession()
+    if (!current?.token) return null
+    try {
+      const freshUser = await api.me()
+      const next = { token: current.token, user: freshUser }
+      saveSession(next)
+      setSession(next)
+      return freshUser
+    } catch {
+      return null
+    }
+  }, [])
+
   useEffect(() => {
     onUnauthorized(() => setSession(null))
     return () => onUnauthorized(null)
   }, [])
 
-  const value = useMemo(
-    () => ({ user: session?.user || null, isAdmin: session?.user?.role === 'admin', login, logout }),
-    [session, login, logout]
-  )
+  useEffect(() => {
+    if (session?.token) refreshMe()
+  }, [session?.token, refreshMe])
+
+  const value = useMemo(() => {
+    const user = session?.user || null
+    const role = user?.role || null
+    const isSuperAdmin = role === 'super_admin'
+    const isAdmin = role === 'admin' || isSuperAdmin
+    const permissions = Array.isArray(user?.permissions) ? user.permissions : []
+    const hasPermission = (code) => isSuperAdmin || permissions.includes(code)
+    return { user, role, isSuperAdmin, isAdmin, permissions, hasPermission, login, logout, refreshMe }
+  }, [session, login, logout, refreshMe])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

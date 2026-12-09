@@ -129,5 +129,15 @@ export const api = {
   users: () => request('/api/users'),
   createUser: (data) => request('/api/users', json('POST', data)),
   updateUser: (id, data) => request(`/api/users/${id}`, json('PATCH', data)),
-  resetTopic: (id) => request(`/api/users/${id}/reset-topic`, { method: 'POST' })
+  resetTopic: (id) => request(`/api/users/${id}/reset-topic`, { method: 'POST' }),
+  superAdminOverview: () => request('/api/super-admin/overview'),
+  superAdminAdmins: () => request('/api/super-admin/admins'),
+  createAdmin: (data) => request('/api/super-admin/admins', json('POST', data)),
+  updateAdmin: (id, data) => request(`/api/super-admin/admins/${id}`, json('PATCH', data)),
+  updateAdminPermissions: (id, permissions) =>
+    request(`/api/super-admin/admins/${id}/permissions`, json('PUT', { permissions })),
+  rolesMatrix: () => request('/api/super-admin/roles'),
+  updateRolePermissions: (role, permissions) =>
+    request(`/api/super-admin/roles/${role}/permissions`, json('PUT', { permissions })),
+  auditLogs: (params = {}) => request(`/api/super-admin/audit-logs${query(params)}`)
 }

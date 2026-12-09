@@ -4,6 +4,7 @@ import usePolling from '../../hooks/usePolling.js'
 import { formatSeconds, formatTime } from '../../utils/format.js'
 import UploadForm from '../../components/UploadForm/UploadForm.jsx'
 import JobStatus from '../../components/JobStatus/JobStatus.jsx'
+import { IconAlertTriangle, IconCheckCircle } from '../../components/Icons/Icons.jsx'
 import CountTimeline from '../../components/CountTimeline/CountTimeline.jsx'
 
 const VIDEO_TYPES = '.mp4,.avi,.mov,.mkv,.m4v,.webm'
@@ -26,12 +27,29 @@ function Stat({ label, value }) {
 }
 
 function PersonResult({ result, expected }) {
+  const hasExpected = expected !== null && expected !== undefined
+  const below = hasExpected && result.persons_final < expected
   return (
     <section className="card" aria-labelledby="pc-result">
-      <h2 id="pc-result" className="card-title">Result for job #{result.job_id}</h2>
-      <div className={expected === null ? 'big-status' : result.persons_final < expected ? 'big-status big-status-alert' : 'big-status big-status-ok'}>
-        {result.persons_final} {result.persons_final === 1 ? 'person' : 'persons'}
-        {expected !== null && ` of ${expected} expected`}
+      <h2 id="pc-result" className="card-title">Result for job <span className="mono">#{result.job_id}</span></h2>
+      <div className={below ? 'counter counter-alert' : 'counter'}>
+        <span className="counter-value">{result.persons_final}</span>
+        <span className="counter-expected">
+          {result.persons_final === 1 ? 'person' : 'persons'}
+          {hasExpected ? ` of ${expected} expected` : ''}
+        </span>
+        {below && (
+          <span className="counter-warning">
+            <IconAlertTriangle size={13} />
+            <span>{expected - result.persons_final} below expected</span>
+          </span>
+        )}
+        {hasExpected && !below && (
+          <span className="counter-ok">
+            <IconCheckCircle size={13} />
+            <span>Occupancy normal</span>
+          </span>
+        )}
       </div>
       <div className="stats">
         <Stat label="Median" value={result.persons_median} />
@@ -49,7 +67,13 @@ function PersonResult({ result, expected }) {
 }
 
 function ResultsTable({ results, onView }) {
-  if (results.length === 0) return <p className="muted">No person count results yet.</p>
+  if (results.length === 0) {
+    return (
+      <div className="card empty-panel">
+        <p className="muted">No occupancy checks recorded yet. Upload a room video above to begin.</p>
+      </div>
+    )
+  }
   return (
     <div className="table-wrap">
       <table className="table">
@@ -114,10 +138,13 @@ export default function PersonCount() {
 
   return (
     <>
-      <h1 className="page-title">Person count</h1>
-      <p className="page-subtitle">
-        Upload a video to count every person in it, children and adults, with YOLO11s.
-      </p>
+      <header className="page-header">
+        <div>
+          <h1 className="page-title">Person Count</h1>
+          <p className="page-subtitle">Upload a video to count total room occupancy, including children and caregivers.</p>
+        </div>
+        <span className="module-chip module-chip-blue">Vision · YOLO11s</span>
+      </header>
       <div className="stack">
         <UploadForm
           label="Video file"

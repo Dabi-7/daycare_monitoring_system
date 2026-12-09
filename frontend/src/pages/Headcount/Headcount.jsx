@@ -29,7 +29,7 @@ function Stat({ label, value }) {
 function HeadcountResult({ result, expected }) {
   return (
     <section className="card" aria-labelledby="hc-result">
-      <h2 id="hc-result" className="card-title">Result for job #{result.job_id}</h2>
+      <h2 id="hc-result" className="card-title">Result for job <span className="mono">#{result.job_id}</span></h2>
       <ChildCounter count={result.children_final} expected={expected} label="Final headcount" />
       <div className="stats">
         <Stat label="Median" value={result.children_median} />
@@ -47,7 +47,13 @@ function HeadcountResult({ result, expected }) {
 }
 
 function ResultsTable({ results, onView }) {
-  if (results.length === 0) return <p className="muted">No headcount results yet.</p>
+  if (results.length === 0) {
+    return (
+      <div className="card empty-panel">
+        <p className="muted">No headcount results yet. Upload a classroom video above to start.</p>
+      </div>
+    )
+  }
   return (
     <div className="table-wrap">
       <table className="table">
@@ -112,8 +118,13 @@ export default function Headcount() {
 
   return (
     <>
-      <h1 className="page-title">Headcount</h1>
-      <p className="page-subtitle">Upload a classroom video to count the children in it.</p>
+      <header className="page-header">
+        <div>
+          <h1 className="page-title">Child Headcount</h1>
+          <p className="page-subtitle">Upload a classroom video to count children with temporal smoothing and calibration.</p>
+        </div>
+        <span className="module-chip module-chip-teal">Vision · YOLO26m</span>
+      </header>
       <div className="stack">
         <UploadForm
           label="Video file"

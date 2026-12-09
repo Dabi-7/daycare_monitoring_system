@@ -1,11 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#191919" />
-    <title>WatchNest</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f7fa" />
+    <link rel="icon" type="image/jpeg" href="/watchnest-logo.jpg" />
+    <title>WatchNest — Care &amp; Safety Monitoring Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        var t = localStorage.getItem('watchnest.theme')
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.dataset.theme = t
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

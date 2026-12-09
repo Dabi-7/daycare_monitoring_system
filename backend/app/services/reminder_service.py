@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -26,9 +26,8 @@ def due_alerts(db: Session, cfg: AlertSettings) -> list[Alert]:
 
 
 def last_sent_at(alert: Alert) -> datetime:
-    if alert.notifications:
-        return alert.notifications[-1].created_at
-    return alert.created_at
+    ts = alert.notifications[-1].created_at if alert.notifications else alert.created_at
+    return ts if ts.tzinfo is not None else ts.replace(tzinfo=timezone.utc)
 
 
 def send_due_reminders() -> int:

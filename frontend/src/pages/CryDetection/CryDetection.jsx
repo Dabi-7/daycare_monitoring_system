@@ -6,6 +6,7 @@ import UploadForm from '../../components/UploadForm/UploadForm.jsx'
 import JobStatus from '../../components/JobStatus/JobStatus.jsx'
 import ProbabilityTimeline from '../../components/ProbabilityTimeline/ProbabilityTimeline.jsx'
 import StatusBadge from '../../components/StatusBadge/StatusBadge.jsx'
+import { IconAlertTriangle, IconCheckCircle } from '../../components/Icons/Icons.jsx'
 
 const AUDIO_TYPES = '.wav,.mp3,.m4a,.flac,.ogg,.aac,.mp4,.avi,.mov,.mkv,.m4v,.webm'
 
@@ -17,9 +18,10 @@ function CryResult({ result }) {
   const events = Array.isArray(result.events) ? result.events : []
   return (
     <section className="card" aria-labelledby="cry-result">
-      <h2 id="cry-result" className="card-title">Result for job #{result.job_id}</h2>
+      <h2 id="cry-result" className="card-title">Result for job <span className="mono">#{result.job_id}</span></h2>
       <div className={result.cry_detected ? 'big-status big-status-alert' : 'big-status big-status-ok'}>
-        {result.cry_detected ? 'Crying detected' : 'No crying detected'}
+        {result.cry_detected ? <IconAlertTriangle size={17} /> : <IconCheckCircle size={17} />}
+        <span>{result.cry_detected ? 'Infant crying detected' : 'No crying detected'}</span>
       </div>
       <div className="stats">
         <div className="stat"><span className="stat-label">Confidence</span><span className="stat-value">{formatPercent(result.max_probability)}</span></div>
@@ -49,7 +51,13 @@ function CryResult({ result }) {
 }
 
 function ResultsTable({ results, onView }) {
-  if (results.length === 0) return <p className="muted">No cry detection results yet.</p>
+  if (results.length === 0) {
+    return (
+      <div className="card empty-panel">
+        <p className="muted">No audio cry analyses recorded yet. Upload an audio or video clip above to begin.</p>
+      </div>
+    )
+  }
   return (
     <div className="table-wrap">
       <table className="table">
@@ -111,8 +119,13 @@ export default function CryDetection() {
 
   return (
     <>
-      <h1 className="page-title">Cry detection</h1>
-      <p className="page-subtitle">Upload an audio recording, or a video with sound, to detect crying.</p>
+      <header className="page-header">
+        <div>
+          <h1 className="page-title">Cry Detection</h1>
+          <p className="page-subtitle">Upload an audio clip or classroom video with sound to detect infant crying episodes.</p>
+        </div>
+        <span className="module-chip module-chip-purple">Audio · PANNs CNN14</span>
+      </header>
       <div className="stack">
         <UploadForm
           label="Audio or video file"

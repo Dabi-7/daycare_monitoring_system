@@ -42,8 +42,8 @@ export default function JobStatus({ jobId, onFinished }) {
 
   const status = job?.status || 'queued'
   const messages = {
-    queued: 'Waiting in the queue…',
-    processing: 'Analysing the file…',
+    queued: 'Queued for local AI analysis…',
+    processing: 'Running model inference and temporal smoothing…',
     done: 'Analysis complete.',
     failed: 'Analysis failed.'
   }
@@ -51,18 +51,29 @@ export default function JobStatus({ jobId, onFinished }) {
   return (
     <section className="card job-status" aria-labelledby={`job-${jobId}`}>
       <div className="job-head">
-        <h3 id={`job-${jobId}`} className="card-title">Job #{jobId}</h3>
+        <div>
+          <h3 id={`job-${jobId}`} className="card-title">Analysis Job <span className="mono">#{jobId}</span></h3>
+          <p className="job-file muted">{job?.media?.original_name || 'Preparing media…'}</p>
+        </div>
         <StatusBadge status={status} />
       </div>
-      <p className="job-file muted">{job?.media?.original_name || '—'}</p>
-      <p aria-live="polite" role="status">
+
+      {!finished.includes(status) && (
+        <div className="progress-track" aria-hidden="true">
+          <div className={status === 'processing' ? 'progress-bar progress-active' : 'progress-bar progress-queued'} />
+        </div>
+      )}
+
+      <p className="job-msg" aria-live="polite" role="status">
         {!finished.includes(status) && <span className="spinner" aria-hidden="true" />}
         {messages[status] || status}
       </p>
+
       {job?.status === 'failed' && job.error && (
         <p className="message message-error" role="alert">{job.error}</p>
       )}
       {error && <p className="message message-error" role="alert">{error}</p>}
+
       <dl className="meta">
         <div><dt>Queued</dt><dd>{formatTime(job?.created_at)}</dd></div>
         <div><dt>Started</dt><dd>{formatTime(job?.started_at)}</dd></div>

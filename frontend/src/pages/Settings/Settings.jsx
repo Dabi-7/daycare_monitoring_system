@@ -3,6 +3,7 @@ import { api } from '../../services/api.js'
 import { formatTime } from '../../utils/format.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import TestNotification from '../../components/TestNotification/TestNotification.jsx'
+import { IconLock, IconShield } from '../../components/Icons/Icons.jsx'
 
 const empty = {
   expected_children: '',
@@ -63,20 +64,33 @@ function NumberField({ id, label, help, value, min, max, onChange, placeholder }
   )
 }
 
-function CheckField({ id, label, help, checked, onChange }) {
+function SwitchField({ id, label, help, checked, onChange }) {
   return (
     <div className="field">
-      <div className="check">
-        <input id={id} type="checkbox" checked={checked} aria-describedby={`${id}-help`} onChange={(e) => onChange(e.target.checked)} />
-        <label htmlFor={id}>{label}</label>
-      </div>
+      <label className="switch-row" htmlFor={id}>
+        <span className="switch-label">{label}</span>
+        <span className="switch">
+          <input
+            id={id}
+            type="checkbox"
+            role="switch"
+            checked={checked}
+            aria-describedby={`${id}-help`}
+            onChange={(e) => onChange(e.target.checked)}
+          />
+          <span className="switch-track" aria-hidden="true">
+            <span className="switch-thumb" />
+          </span>
+        </span>
+      </label>
       <p id={`${id}-help`} className="help">{help}</p>
     </div>
   )
 }
 
 export default function Settings() {
-  const { isAdmin } = useAuth()
+  const { hasPermission } = useAuth()
+  const canEdit = hasPermission('settings.manage')
   const [form, setForm] = useState(empty)
   const [updatedAt, setUpdatedAt] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -100,14 +114,14 @@ export default function Settings() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (!isAdmin) return
+    if (!canEdit) return
     setSaving(true)
     setMessage(null)
     try {
       const saved = await api.saveSettings(toPayload(form))
       setForm(toForm(saved))
       setUpdatedAt(saved.updated_at)
-      setMessage({ ok: true, text: 'Settings saved.' })
+      setMessage({ ok: true, text: 'Alert settings saved.' })
     } catch (err) {
       setMessage({ ok: false, text: err.message })
     } finally {
@@ -117,106 +131,129 @@ export default function Settings() {
 
   return (
     <>
-      <h1 className="page-title">Settings</h1>
-      <p className="page-subtitle">Choose when WatchNest raises alerts and how often it reminds you.</p>
+      <header className="page-header">
+        <div>
+          <h1 className="page-title">Alert Settings</h1>
+          <p className="page-subtitle">Define expected classroom counts, duplicate cooldowns, and escalation schedules.</p>
+        </div>
+        <span className={canEdit ? 'module-chip module-chip-teal' : 'module-chip'}>
+          {canEdit ? <IconShield size={13} /> : <IconLock size={13} />}
+          <span>{canEdit ? 'Settings edit enabled' : 'View-only access'}</span>
+        </span>
+      </header>
+
       <div className="stack">
         <form className="card settings" onSubmit={handleSubmit} aria-busy={loading}>
-          <h2 className="card-title">Alert settings</h2>
-          {!isAdmin && <p className="message message-info">Only an admin can change these.</p>}
-          <fieldset className="fieldset" disabled={loading || saving || !isAdmin}>
-            <legend className="legend">Headcount</legend>
-            <NumberField
-              id="expected"
-              label="Expected children"
-              min={0}
-              max={500}
-              placeholder="Not set"
-              value={form.expected_children}
-              onChange={set('expected_children')}
-              help="An alert is raised when fewer children are counted. Leave this empty or turn headcount alerts off to only view the count."
-            />
-            <CheckField
-              id="headcount-alerts"
-              label="Headcount alerts"
-              checked={form.headcount_alerts}
-              onChange={set('headcount_alerts')}
-              help="Raise an alert when the count is below the expected number."
-            />
-          </fieldset>
-          <fieldset className="fieldset" disabled={loading || saving || !isAdmin}>
-            <legend className="legend">Person count</legend>
-            <NumberField
-              id="expected-persons"
-              label="Expected persons"
-              min={0}
-              max={500}
-              placeholder="Not set"
-              value={form.expected_persons}
-              onChange={set('expected_persons')}
-              help="An alert is raised when fewer persons (children and adults) are counted. Leave this empty or turn person alerts off to only view the count."
-            />
-            <CheckField
-              id="person-alerts"
-              label="Person count alerts"
-              checked={form.person_alerts}
-              onChange={set('person_alerts')}
-              help="Raise an alert when the person count is below the expected number."
-            />
-          </fieldset>
-          <fieldset className="fieldset" disabled={loading || saving || !isAdmin}>
-            <legend className="legend">Cry detection</legend>
-            <CheckField
-              id="cry-alerts"
-              label="Cry alerts"
-              checked={form.cry_alerts}
-              onChange={set('cry_alerts')}
-              help="Raise an alert when crying is detected in an uploaded recording."
-            />
-          </fieldset>
-          <fieldset className="fieldset" disabled={loading || saving || !isAdmin}>
-            <legend className="legend">Repeats and reminders</legend>
-            <NumberField
-              id="cooldown"
-              label="Cooldown (minutes)"
-              min={0}
-              max={1440}
-              value={form.cooldown_minutes}
-              onChange={set('cooldown_minutes')}
-              help="Suppresses duplicate alerts of the same type while one is still open. 0 turns it off."
-            />
-            <NumberField
-              id="reminder"
-              label="Reminder interval (minutes)"
-              min={0}
-              max={1440}
-              value={form.reminder_minutes}
-              onChange={set('reminder_minutes')}
-              help="Resends unacknowledged alerts every N minutes. 0 turns reminders off."
-            />
-            <NumberField
-              id="max-reminders"
-              label="Maximum reminders"
-              min={0}
-              max={20}
-              value={form.max_reminders}
-              onChange={set('max_reminders')}
-              help="Stops reminding after this many resends for one alert."
-            />
-          </fieldset>
+          <h2 className="card-title">Safety Thresholds &amp; Escalation</h2>
+          {!canEdit && (
+            <p className="message message-info privacy-banner">
+              <IconLock size={15} />
+              <span>Your account does not have the settings.manage permission. You are viewing active thresholds in read-only mode.</span>
+            </p>
+          )}
+
+          <div className="settings-grid">
+            <fieldset className="fieldset settings-group" disabled={loading || saving || !canEdit}>
+              <legend className="legend">Child Headcount</legend>
+              <NumberField
+                id="expected"
+                label="Expected children"
+                min={0}
+                max={500}
+                placeholder="Not set"
+                value={form.expected_children}
+                onChange={set('expected_children')}
+                help="Raises an urgent alert whenever detected children fall below this number."
+              />
+              <SwitchField
+                id="headcount-alerts"
+                label="Enable headcount alerts"
+                checked={form.headcount_alerts}
+                onChange={set('headcount_alerts')}
+                help="Turn off to track counts without dispatching alerts."
+              />
+            </fieldset>
+
+            <fieldset className="fieldset settings-group" disabled={loading || saving || !canEdit}>
+              <legend className="legend">Room Occupancy</legend>
+              <NumberField
+                id="expected-persons"
+                label="Expected persons"
+                min={0}
+                max={500}
+                placeholder="Not set"
+                value={form.expected_persons}
+                onChange={set('expected_persons')}
+                help="Raises an alert when total detected persons (children and staff) fall below expected."
+              />
+              <SwitchField
+                id="person-alerts"
+                label="Enable occupancy alerts"
+                checked={form.person_alerts}
+                onChange={set('person_alerts')}
+                help="Turn off to record occupancy counts silently."
+              />
+            </fieldset>
+
+            <fieldset className="fieldset settings-group" disabled={loading || saving || !canEdit}>
+              <legend className="legend">Infant Cry Audio</legend>
+              <SwitchField
+                id="cry-alerts"
+                label="Enable cry detection alerts"
+                checked={form.cry_alerts}
+                onChange={set('cry_alerts')}
+                help="Raises a high-priority alert when sustained infant crying is detected in an uploaded clip."
+              />
+            </fieldset>
+
+            <fieldset className="fieldset settings-group" disabled={loading || saving || !canEdit}>
+              <legend className="legend">Cooldown &amp; Reminders</legend>
+              <NumberField
+                id="cooldown"
+                label="Cooldown window (minutes)"
+                min={0}
+                max={1440}
+                value={form.cooldown_minutes}
+                onChange={set('cooldown_minutes')}
+                help="Suppresses duplicate open alerts of the same type within this window. 0 disables cooldown."
+              />
+              <NumberField
+                id="reminder"
+                label="Reminder interval (minutes)"
+                min={0}
+                max={1440}
+                value={form.reminder_minutes}
+                onChange={set('reminder_minutes')}
+                help="Resends unacknowledged alerts at urgent priority every N minutes. 0 disables reminders."
+              />
+              <NumberField
+                id="max-reminders"
+                label="Maximum reminders"
+                min={0}
+                max={20}
+                value={form.max_reminders}
+                onChange={set('max_reminders')}
+                help="Stops escalating after this many reminders per alert."
+              />
+            </fieldset>
+          </div>
+
           <div className="form-actions">
-            {isAdmin && (
+            {canEdit && (
               <button className="btn btn-primary" type="submit" disabled={loading || saving}>
-                {saving ? 'Saving…' : 'Save settings'}
+                {saving ? 'Saving changes…' : 'Save settings'}
               </button>
             )}
             {updatedAt && <span className="muted small">Last updated {formatTime(updatedAt)}</span>}
           </div>
+
           <div aria-live="polite">
             {message && (
               <p className={message.ok ? 'message message-success' : 'message message-error'}>{message.text}</p>
             )}
           </div>
         </form>
+
         <TestNotification />
       </div>
     </>

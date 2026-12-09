@@ -13,9 +13,12 @@ venv
 tests
 *.md
 
-# Secrets
+# Secrets & local dev databases
 .env
 .env.*
+*.db
+*.sqlite
+*.sqlite3
 
 # Weights and media are mounted as volumes, never baked into the image
 models

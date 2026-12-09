@@ -1,0 +1,115 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-watchnest}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-watchnest}
+      POSTGRES_DB: ${POSTGRES_DB:-watchnest}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-watchnest} -d ${POSTGRES_DB:-watchnest}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  headcount:
+    build:
+      context: ./ai-services/headcount
+    restart: unless-stopped
+    environment:
+      MEDIA_ROOT: /media
+      WEIGHTS_DIR: /app/weights
+      DEVICE: ${DEVICE:-auto}
+      SKIP_FRAMES: ${SKIP_FRAMES:-10}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./media:/media
+      - ./ai-services/headcount/weights:/app/weights
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  cry-detection:
+    build:
+      context: ./ai-services/cry-detection
+    restart: unless-stopped
+    environment:
+      MEDIA_ROOT: /media
+      WEIGHTS_DIR: /app/weights
+      DEVICE: ${DEVICE:-auto}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-200}
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./media:/media
+      - ./ai-services/cry-detection/weights:/app/weights
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-watchnest}:${POSTGRES_PASSWORD:-watchnest}@db:5432/${POSTGRES_DB:-watchnest}
+      MEDIA_ROOT: /media
+      HEADCOUNT_URL: http://headcount:8001
+      CRY_URL: http://cry-detection:8002
+      AI_TIMEOUT_SEC: ${AI_TIMEOUT_SEC:-1800}
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+      NTFY_TOPIC: ${NTFY_TOPIC:-watchnest-demo}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-long-random-secret}
+      TOKEN_EXPIRE_MINUTES: ${TOKEN_EXPIRE_MINUTES:-720}
+      ACK_LINK_HOURS: ${ACK_LINK_HOURS:-48}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
+      # Optional first-boot Super Admin provisioning (leave blank to provision manually via create_user --super-admin)
+      SUPER_ADMIN_USERNAME: ${SUPER_ADMIN_USERNAME:-}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+      SUPER_ADMIN_FULL_NAME: ${SUPER_ADMIN_FULL_NAME:-Platform Super Admin}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./media:/media
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=10)"]
+      interval: 15s
+      timeout: 12s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  pgdata:

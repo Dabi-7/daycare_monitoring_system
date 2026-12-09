@@ -7,8 +7,11 @@ from app.database.base import Base, utcnow
 
 
 class UserRole:
+    SUPER_ADMIN = "super_admin"
     ADMIN = "admin"
     CAREGIVER = "caregiver"
+
+    ALL = (SUPER_ADMIN, ADMIN, CAREGIVER)
 
 
 class User(Base):
