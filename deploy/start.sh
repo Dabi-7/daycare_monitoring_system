@@ -47,7 +47,6 @@ else
 fi
 set_env PUBLIC_BASE_URL "$URL"
 
-docker compose pull
 docker compose up -d
 
 echo ""
